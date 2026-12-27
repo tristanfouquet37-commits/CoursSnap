@@ -38,7 +38,7 @@
       -webkit-text-size-adjust: 100%;
     }
 
-    /* Empêche le zoom auto d'iOS lors du focus sur les champs */
+    /* Prevent iOS auto-zoom on form focus */
     @media (max-width: 767px) {
       input, textarea, select {
         font-size: 16px !important;
@@ -79,7 +79,6 @@
     #drop-overlay { display: none; }
     #drop-overlay.active { display: flex; }
 
-    /* Masque la barre de défilement sur les rubans tactiles */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -94,7 +93,7 @@
   </style>
 </head>
 <body class="bg-[#0b0f17] text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
-  <!-- Overlay Drag & Drop (Desktop) -->
+  <!-- Drag & Drop Overlay (Desktop) -->
   <div id="drop-overlay" class="fixed inset-0 z-50 bg-indigo-950/80 backdrop-blur-md items-center justify-center p-6">
     <div class="border-2 border-dashed border-indigo-400 rounded-3xl p-10 text-center max-w-md w-full bg-slate-900/90 shadow-2xl">
       <p class="text-4xl mb-3">📥</p>
@@ -103,7 +102,7 @@
     </div>
   </div>
 
-  <!-- Header adaptatif (style iOS sur iPhone) -->
+  <!-- Adaptive Header (iOS frosted glass style on mobile) -->
   <header class="sticky top-0 z-40 safe-top ios-glass border-b border-slate-800/80">
     <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 relative">
       <div class="flex items-center gap-2 min-w-0 z-10">
@@ -123,10 +122,10 @@
         <nav id="breadcrumb" class="hidden lg:flex items-center gap-1.5 text-xs text-slate-400 ml-3"></nav>
       </div>
 
-      <!-- Titre centré style iOS (mobile uniquement) -->
+      <!-- Centered iOS title (mobile only) -->
       <div id="ios-nav-title" class="sm:hidden absolute left-1/2 -translate-x-1/2 max-w-[44vw] truncate text-[15px] font-bold text-white pointer-events-none">CoursSnap</div>
 
-      <!-- Navigation Desktop -->
+      <!-- Desktop Navigation -->
       <div class="hidden md:flex items-center gap-1 bg-slate-900/90 border border-slate-800 rounded-xl p-1">
         <button type="button" data-nav="courses" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold">Cours</button>
         <button type="button" data-nav="network" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold">Réseau</button>
@@ -142,16 +141,16 @@
       </div>
     </div>
 
-    <!-- Barre recherche mobile -->
+    <!-- Mobile Search Bar -->
     <div id="mobile-search-bar" class="hidden sm:hidden px-3 pb-2.5">
       <input id="mobile-search-input" type="search" placeholder="Rechercher un cours, tag, chapitre..." class="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-white placeholder:text-slate-500 outline-none">
     </div>
   </header>
 
-  <!-- Conteneur principal -->
+  <!-- Main Container -->
   <div class="max-w-7xl mx-auto px-3 sm:px-5 pt-4 pb-24 md:pb-10">
     <div class="flex flex-col md:flex-row gap-5 items-start">
-      <!-- Sidebar Favoris & Filtres (Desktop) -->
+      <!-- Desktop Sidebar: Favorites & Filters -->
       <aside id="desktop-favs-sidebar" class="hidden md:block w-64 shrink-0 sticky top-20 space-y-4">
         <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
           <div class="flex items-center justify-between">
@@ -164,21 +163,23 @@
         <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-2.5">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Filtres rapides</h3>
           <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-filter="all" class="filter-chip active px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-700 text-slate-300">Tout</button>
+            <button type="button" data-filter="all" class="filter-chip active px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-700 text-slate-300">Tous</button>
+            <button type="button" data-filter="fav" class="filter-chip px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-700 text-slate-300">Favoris</button>
             <button type="button" data-filter="todo" class="filter-chip px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-700 text-slate-300">À revoir</button>
             <button type="button" data-filter="doing" class="filter-chip px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-700 text-slate-300">En cours</button>
-            <button type="button" data-filter="done" class="filter-chip px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-700 text-slate-300">Maîtrisé</button>
+            <button type="button" data-filter="done" class="filter-chip px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-700 text-slate-300">Maîtrisés</button>
+            <button type="button" data-filter="recent" class="filter-chip px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-700 text-slate-300">Derniers ajouts</button>
           </div>
           <p class="text-[11px] text-slate-500 pt-1">PC : clic droit • iPhone : appui long (500 ms)</p>
         </div>
       </aside>
 
-      <!-- Zone de vue active -->
+      <!-- Active View -->
       <main id="app-main" class="flex-1 min-w-0 w-full"></main>
     </div>
   </div>
 
-  <!-- Barre navigation basse style iOS (< 768px) -->
+  <!-- Mobile Bottom Tab Bar (< 768px) -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 safe-bottom ios-glass border-t border-slate-800/80">
     <div class="grid grid-cols-3 h-16">
       <button type="button" data-nav="courses" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
@@ -196,7 +197,7 @@
     </div>
   </nav>
 
-  <!-- Drawer Favoris Mobile -->
+  <!-- Mobile Favorites Slide-over Drawer -->
   <div id="mobile-favs-drawer" class="fixed inset-0 z-50 hidden md:hidden">
     <div id="mobile-favs-backdrop" class="absolute inset-0 bg-black/65 backdrop-blur-sm"></div>
     <div class="absolute right-0 top-0 bottom-0 w-80 max-w-[85vw] bg-[#111827] border-l border-slate-800 p-4 safe-top safe-bottom flex flex-col gap-3 shadow-2xl">
@@ -208,7 +209,7 @@
     </div>
   </div>
 
-  <!-- Menu contextuel (Clic droit PC / Long-press iPhone) -->
+  <!-- Context Menu (Right-click PC / Long-press iPhone) -->
   <div id="context-menu" class="fixed z-50 hidden w-64 rounded-2xl bg-slate-900/95 border border-slate-700 shadow-2xl p-1.5 backdrop-blur-xl">
     <div id="ctx-header" class="px-3 py-1.5 text-[11px] font-semibold text-slate-400 border-b border-slate-800 truncate"></div>
     <button id="ctx-fav" type="button" class="w-full px-3 py-2.5 rounded-xl text-left text-xs font-medium text-amber-300 hover:bg-slate-800 flex items-center gap-2">
@@ -232,7 +233,7 @@
     <button id="ctx-cancel" type="button" class="md:hidden mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-800 text-center text-xs font-bold text-white">Annuler</button>
   </div>
 
-  <!-- Modale générique -->
+  <!-- Generic Modal -->
   <div id="modal-backdrop" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-4">
     <div id="modal-panel" class="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[#111827] border border-slate-800 p-5 safe-bottom space-y-4 shadow-2xl">
       <h3 id="modal-title" class="text-base font-bold text-white"></h3>
@@ -244,73 +245,102 @@
     </div>
   </div>
 
-  <!-- Lightbox / Éditeur -->
+  <!-- Lightbox / Photo Viewer -->
   <div id="lightbox" class="fixed inset-0 z-50 hidden bg-slate-950/95 backdrop-blur-md flex flex-col safe-top safe-bottom">
-    <div class="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-slate-800/80">
+    <div class="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-slate-800/80 shrink-0">
       <div class="min-w-0">
         <div id="lb-title" class="text-sm font-bold text-white truncate"></div>
         <div id="lb-counter" class="text-[11px] text-slate-400"></div>
       </div>
-      <div class="flex items-center gap-1.5">
-        <button id="lb-fav" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-amber-300" title="Favori">★</button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="lb-info-toggle" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-200 hover:border-indigo-500 flex items-center gap-1" title="Infos (I)">
+          <span>ℹ️</span><span class="hidden sm:inline">Infos</span>
+        </button>
+        <button id="lb-fav" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-amber-300" title="Favori (F)">★</button>
         <button id="lb-slideshow" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200" title="Diaporama">▶</button>
-        <button id="lb-share" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200">Partager</button>
+        <button id="lb-share" type="button" class="hidden sm:inline-flex px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200">Partager</button>
         <button id="lb-close" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-xs font-bold text-white">Fermer</button>
       </div>
     </div>
 
-    <div class="flex-1 flex flex-col lg:flex-row min-h-0">
-      <!-- Zone image + annotation -->
-      <div id="lb-stage" class="relative flex-1 flex items-center justify-center overflow-hidden bg-black/50 touch-none select-none">
+    <div class="relative flex-1 flex flex-col min-h-0 overflow-hidden">
+      <!-- Image + Annotation Stage (100% available space) -->
+      <div id="lb-stage" class="relative flex-1 w-full h-full flex items-center justify-center overflow-hidden bg-black/50 touch-none select-none p-2">
         <div id="lb-transform" class="relative max-w-full max-h-full flex items-center justify-center transition-transform duration-75">
-          <img id="lb-img" alt="" class="max-h-[60vh] lg:max-h-[80vh] max-w-full object-contain rounded-lg pointer-events-none">
+          <img id="lb-img" alt="" class="max-h-[calc(100vh-132px)] max-w-full object-contain rounded-lg pointer-events-none">
           <canvas id="lb-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
         </div>
 
-        <button id="lb-prev" type="button" class="hidden sm:flex absolute left-3 w-10 h-10 rounded-full bg-slate-900/80 border border-slate-700 items-center justify-center text-white text-xl">‹</button>
-        <button id="lb-next" type="button" class="hidden sm:flex absolute right-3 w-10 h-10 rounded-full bg-slate-900/80 border border-slate-700 items-center justify-center text-white text-xl">›</button>
-      </div>
+        <button id="lb-prev" type="button" class="hidden sm:flex absolute left-3 w-10 h-10 rounded-full bg-slate-900/80 border border-slate-700 items-center justify-center text-white text-xl z-10">‹</button>
+        <button id="lb-next" type="button" class="hidden sm:flex absolute right-3 w-10 h-10 rounded-full bg-slate-900/80 border border-slate-700 items-center justify-center text-white text-xl z-10">›</button>
 
-      <!-- Barre d'outils & métadonnées -->
-      <div class="w-full lg:w-80 bg-[#111827] border-t lg:border-t-0 lg:border-l border-slate-800 p-3.5 space-y-3 overflow-y-auto max-h-[38vh] lg:max-h-none">
-        <div class="flex flex-wrap gap-1.5">
-          <button id="lb-rot-l" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">↺ 90°</button>
-          <button id="lb-rot-r" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">↻ 90°</button>
-          <button id="lb-filter-cycle" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">Filtre: Normal</button>
-          <button id="lb-zoom-reset" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">100%</button>
-        </div>
-
-        <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2.5 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-slate-300">Annotations</span>
-            <button id="lb-draw-toggle" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-[11px] font-semibold">Activer</button>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button type="button" data-pen="#facc15" class="pen-color w-6 h-6 rounded-full bg-yellow-400 ring-2 ring-white"></button>
-            <button type="button" data-pen="#f43f5e" class="pen-color w-6 h-6 rounded-full bg-rose-500"></button>
-            <button type="button" data-pen="#22c55e" class="pen-color w-6 h-6 rounded-full bg-emerald-500"></button>
-            <button type="button" data-pen="eraser" class="pen-color px-2 py-1 rounded-lg bg-slate-800 text-[11px]">Gomme</button>
-            <button id="lb-undo-stroke" type="button" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px]">Undo</button>
-            <button id="lb-save-edit" type="button" class="ml-auto px-2.5 py-1 rounded-lg bg-indigo-600 text-[11px] font-bold text-white">Sauver</button>
+        <!-- Compact Floating Bottom Pill Toolbar -->
+        <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 max-w-[96vw] overflow-x-auto no-scrollbar flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl bg-slate-950/85 border border-slate-800/90 backdrop-blur-md shadow-xl">
+          <button id="lb-rot-l" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs" title="Rotation gauche">↺</button>
+          <button id="lb-rot-r" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs" title="Rotation droite">↻</button>
+          <button id="lb-filter-cycle" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">Filtre: Normal</button>
+          <button id="lb-zoom-reset" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">100%</button>
+          <span class="w-px h-5 bg-slate-800 shrink-0"></span>
+          <button id="lb-draw-toggle" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 text-[11px] font-semibold">Annoter</button>
+          <div id="lb-draw-tools" class="hidden items-center gap-1.5 shrink-0">
+            <button type="button" data-pen="#facc15" class="pen-color w-5 h-5 rounded-full bg-yellow-400 ring-2 ring-white shrink-0"></button>
+            <button type="button" data-pen="#f43f5e" class="pen-color w-5 h-5 rounded-full bg-rose-500 shrink-0"></button>
+            <button type="button" data-pen="#22c55e" class="pen-color w-5 h-5 rounded-full bg-emerald-500 shrink-0"></button>
+            <button type="button" data-pen="eraser" class="pen-color px-2 py-1 rounded-lg bg-slate-800 text-[11px] shrink-0">Gomme</button>
+            <button id="lb-undo-stroke" type="button" class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] shrink-0">Undo</button>
+            <button id="lb-save-edit" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-[11px] font-bold text-white shrink-0">Sauver</button>
           </div>
         </div>
-
-        <div class="space-y-2">
-          <label class="block text-[11px] font-semibold text-slate-400">Statut</label>
-          <select id="lb-status" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-indigo-500">
-            <option value="todo">À revoir</option>
-            <option value="doing">En cours</option>
-            <option value="done">Maîtrisé</option>
-          </select>
-
-          <label class="block text-[11px] font-semibold text-slate-400">Tags (séparés par virgule)</label>
-          <input id="lb-tags" type="text" placeholder="formule, démonstration, oral" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-indigo-500">
-
-          <label class="block text-[11px] font-semibold text-slate-400">Notes</label>
-          <textarea id="lb-notes" rows="3" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-indigo-500"></textarea>
-          <button id="lb-save-meta" type="button" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Enregistrer les métadonnées</button>
-        </div>
       </div>
+
+      <!-- Info Drawer Backdrop -->
+      <div id="lb-info-backdrop" class="hidden fixed inset-0 z-20 bg-black/50 backdrop-blur-[1px]"></div>
+
+      <!-- Metadata Overlay Drawer (hidden by default) -->
+      <aside id="lb-info-drawer" class="fixed z-30 bottom-0 inset-x-0 lg:top-0 lg:bottom-0 lg:left-auto lg:right-0 lg:w-80 bg-[#111827]/95 backdrop-blur-xl border-t lg:border-t-0 lg:border-l border-slate-800 rounded-t-3xl lg:rounded-none p-4 safe-bottom space-y-3 overflow-y-auto max-h-[78vh] lg:max-h-none shadow-2xl transform translate-y-full lg:translate-y-0 lg:translate-x-full transition-transform duration-200 ease-out pointer-events-none">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2"><span>ℹ️</span><span>Infos &amp; métadonnées</span></h3>
+          <button id="lb-info-close" type="button" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center" title="Fermer">✕</button>
+        </div>
+
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Titre</label>
+            <input id="lb-title-input" type="text" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-indigo-500">
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Statut</label>
+            <select id="lb-status" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-indigo-500">
+              <option value="todo">À revoir</option>
+              <option value="doing">En cours</option>
+              <option value="done">Maîtrisé</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Déplacer vers un chapitre</label>
+            <select id="lb-move-target" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-indigo-500"></select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Tags (séparés par virgule)</label>
+            <input id="lb-tags" type="text" placeholder="formule, démonstration, oral" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-indigo-500">
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Notes</label>
+            <textarea id="lb-notes" rows="4" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-indigo-500"></textarea>
+          </div>
+
+          <button id="lb-save-meta" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">Enregistrer les métadonnées</button>
+
+          <div class="pt-2 border-t border-slate-800 flex items-center gap-2">
+            <button id="lb-share-drawer" type="button" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Partager</button>
+            <button id="lb-delete-photo" type="button" class="flex-1 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-800/60 text-xs font-semibold text-rose-200">Supprimer</button>
+          </div>
+        </div>
+      </aside>
     </div>
   </div>
 
@@ -326,7 +356,7 @@
 
   <script>
     // =========================================================================
-    // 1. CONFIG & CURRICULUM TERMINALE GÉNÉRALE
+    // 1. CONFIG & TERMINALE GÉNÉRALE CURRICULUM
     // =========================================================================
     const DEFAULT_CURRICULUM = {
       "Spécialité Mathématiques": [
@@ -402,7 +432,7 @@
         "La France et l'Europe dans le monde",
         "Mémoires : histoire et mémoires des conflits du XXe siècle"
       ],
-      "Anglais Section Européenne / DNL": [
+      "Anglais (Section Européenne / DNL)": [
         "Identités et échanges",
         "Espace privé et espace public",
         "Art et pouvoir",
@@ -429,7 +459,7 @@
     };
 
     // =========================================================================
-    // 2. STOCKAGE INDEXEDDB + FALLBACK MÉMOIRE AUTOMATIQUE
+    // 2. INDEXEDDB STORAGE + AUTOMATIC IN-MEMORY FALLBACK
     // =========================================================================
     const Storage = (() => {
       const DB_NAME = "CoursSnapDB";
@@ -518,13 +548,13 @@
     })();
 
     // =========================================================================
-    // 3. ÉTAT GLOBAL & UTILITAIRES
+    // 3. GLOBAL STATE & HELPERS
     // =========================================================================
     const clone = (obj) => JSON.parse(JSON.stringify(obj));
 
     const state = {
-      nav: "courses", // "courses" | "network" | "stats"
-      courseLevel: "themes", // "themes" | "subthemes" | "gallery"
+      nav: "courses",
+      courseLevel: "themes",
       currentTheme: null,
       currentSubTheme: null,
       search: "",
@@ -550,6 +580,7 @@
         panY: 0,
         rotation: 0,
         drawEnabled: false,
+        infoOpen: false,
         pen: "#facc15",
         strokes: [],
         slideshowTimer: null
@@ -596,17 +627,22 @@
 
     function filteredPhotos(theme = null, subTheme = null) {
       const q = state.search.trim().toLowerCase();
-      return state.photos.filter(p => {
+      let list = state.photos.filter(p => {
         if (theme && p.theme !== theme) return false;
         if (subTheme && p.subTheme !== subTheme) return false;
-        if (state.statusFilter !== "all" && (p.status || "todo") !== state.statusFilter) return false;
+        if (state.statusFilter === "fav" && !p.favorite) return false;
+        if (["todo", "doing", "done"].includes(state.statusFilter) && (p.status || "todo") !== state.statusFilter) return false;
         if (!q) return true;
         return [p.title, p.notes, p.theme, p.subTheme, ...(p.tags || [])].join(" ").toLowerCase().includes(q);
       });
+      if (state.statusFilter === "recent") {
+        list = [...list].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      }
+      return list;
     }
 
     // =========================================================================
-    // 4. GESTES CONTEXTUELS (CLIC DROIT PC + APPUI LONG IPHONE) & MODALES
+    // 4. CONTEXT GESTURES (RIGHT-CLICK PC + LONG-PRESS IPHONE) & MODALS
     // =========================================================================
     function attachContextGesture(el, handler) {
       el.classList.add("ios-longpress");
@@ -718,7 +754,7 @@
     }
 
     // =========================================================================
-    // 5. UPLOAD & COMPRESSION D'IMAGES
+    // 5. UPLOAD & CANVAS IMAGE COMPRESSION
     // =========================================================================
     function compressImage(file, quality = 0.82, maxDim = 1600) {
       return new Promise((resolve, reject) => {
@@ -774,7 +810,7 @@
     }
 
     // =========================================================================
-    // 6. RENDU (HEADER, FAVORIS, COURS, STATS)
+    // 6. VIEWS (HEADER, FAVORITES, COURSES, STATS)
     // =========================================================================
     function renderFavorites() {
       const favThemes = state.meta.favorites.themes;
@@ -1175,6 +1211,23 @@
       const pct = total ? Math.round((done / total) * 100) : 0;
       const approxKb = Math.round(state.photos.reduce((acc, p) => acc + (p.dataUrl?.length || 0) * 0.75, 0) / 1024);
 
+      const subjectBars = Object.keys(state.curriculum).map(t => {
+        const list = state.photos.filter(p => p.theme === t);
+        const m = list.filter(p => p.status === "done").length;
+        const p = list.length ? Math.round((m / list.length) * 100) : 0;
+        const color = getThemeColor(t);
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-200 truncate pr-2">${escapeHtml(t)}</span>
+              <span class="text-slate-400 shrink-0">${m}/${list.length} (${p}%)</span>
+            </div>
+            <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full transition-all" style="width:${p}%; background:${color}"></div>
+            </div>
+          </div>`;
+      }).join("");
+
       main.innerHTML = `
         <div class="space-y-5">
           <div>
@@ -1185,6 +1238,11 @@
             <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4"><div class="text-xs text-slate-400">Photos</div><div class="text-2xl font-extrabold text-white mt-1">${total}</div></div>
             <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4"><div class="text-xs text-slate-400">Maîtrisées</div><div class="text-2xl font-extrabold text-emerald-400 mt-1">${pct}%</div></div>
             <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4"><div class="text-xs text-slate-400">Volume estimé</div><div class="text-2xl font-extrabold text-indigo-400 mt-1">${approxKb} Ko</div></div>
+          </div>
+
+          <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Progression par matière</h2>
+            ${subjectBars}
           </div>
 
           <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
@@ -1219,7 +1277,7 @@
     }
 
     // =========================================================================
-    // 7. GRAPHIQUE RÉSEAU INTERACTIF (CANVAS HiDPI UNIQUEMENT)
+    // 7. NETWORK GRAPH (HiDPI HTML5 CANVAS FORCE/NETWORK ONLY)
     // =========================================================================
     let networkRaf = null;
     let networkObserver = null;
@@ -1513,46 +1571,63 @@
           ctx.beginPath();
           ctx.moveTo(a.x, a.y);
           ctx.lineTo(b.x, b.y);
-          ctx.strokeStyle = highlight ? "#f8fafc" : color;
-          ctx.globalAlpha = highlight ? 0.85 : hoverNode ? 0.14 : 0.34;
-          ctx.lineWidth = highlight ? 2.2 : 1.4;
+          ctx.strokeStyle = highlight ? color : `${color}55`;
+          ctx.lineWidth = highlight ? 2.4 : 1.1;
           ctx.stroke();
         });
-        ctx.globalAlpha = 1;
 
         nodes.forEach(n => {
-          const match = q && n.label.toLowerCase().includes(q);
-          const active = n === hoverNode || n === selectedNode;
+          const match = !q || n.label.toLowerCase().includes(q);
           ctx.beginPath();
-          ctx.arc(n.x, n.y, n.r + (active ? 2.5 : 0), 0, Math.PI * 2);
-          ctx.fillStyle = match ? "#facc15" : n.color;
+          ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+          ctx.fillStyle = match ? n.color : "#334155";
           ctx.fill();
-          if (active || match) {
-            ctx.lineWidth = 2;
+          if (n === hoverNode || n === selectedNode) {
+            ctx.lineWidth = 2.5;
             ctx.strokeStyle = "#ffffff";
             ctx.stroke();
           }
-          if (n.type === "root" || n.type === "theme" || (n.type === "sub" && zoom > 0.72) || active || match) {
-            ctx.font = n.type === "theme" ? "700 11px Inter, sans-serif" : n.type === "root" ? "800 12px Inter, sans-serif" : "500 10px Inter, sans-serif";
-            ctx.fillStyle = match ? "#fef08a" : "#e2e8f0";
-            ctx.fillText(n.label.slice(0, 26), n.x + n.r + 6, n.y + 3.5);
+          if (n.type === "root" || n.type === "theme" || (zoom > 0.8 && n.type === "sub")) {
+            ctx.font = n.type === "root" ? "700 12px Inter, sans-serif" : n.type === "theme" ? "600 11px Inter, sans-serif" : "500 9px Inter, sans-serif";
+            ctx.fillStyle = match ? "#e2e8f0" : "#64748b";
+            ctx.textAlign = "center";
+            ctx.fillText(n.label.length > 26 ? `${n.label.slice(0, 24)}…` : n.label, n.x, n.y + n.r + 12);
           }
         });
-        ctx.restore();
 
+        ctx.restore();
         networkRaf = requestAnimationFrame(step);
       };
       networkRaf = requestAnimationFrame(step);
     }
 
     // =========================================================================
-    // 8. LIGHTBOX / ÉDITEUR (ZOOM, ROTATION, FILTRES, ANNOTATIONS)
+    // 8. LIGHTBOX / PHOTO VIEWER & OVERLAY INFO DRAWER
     // =========================================================================
+    function setLightboxInfoOpen(open) {
+      const lb = state.lightbox;
+      lb.infoOpen = !!open;
+      const drawer = document.getElementById("lb-info-drawer");
+      const backdrop = document.getElementById("lb-info-backdrop");
+      const toggleBtn = document.getElementById("lb-info-toggle");
+      if (!drawer || !backdrop) return;
+      if (lb.infoOpen) {
+        drawer.classList.remove("translate-y-full", "lg:translate-x-full", "pointer-events-none");
+        backdrop.classList.remove("hidden");
+        toggleBtn?.classList.add("border-indigo-500", "text-indigo-300");
+      } else {
+        drawer.classList.add("translate-y-full", "lg:translate-x-full", "pointer-events-none");
+        backdrop.classList.add("hidden");
+        toggleBtn?.classList.remove("border-indigo-500", "text-indigo-300");
+      }
+    }
+
     function openLightbox(items, index) {
       const lb = state.lightbox;
       lb.items = items;
       lb.index = Math.max(0, Math.min(items.length - 1, index));
       lb.scale = 1; lb.panX = 0; lb.panY = 0; lb.rotation = 0; lb.strokes = []; lb.drawEnabled = false;
+      setLightboxInfoOpen(false);
       document.getElementById("lightbox").classList.remove("hidden");
       syncLightbox();
     }
@@ -1565,15 +1640,34 @@
       document.getElementById("lb-counter").textContent = `${lb.index + 1} / ${lb.items.length}`;
       const img = document.getElementById("lb-img");
       img.src = p.dataUrl;
-      img.className = `max-h-[60vh] lg:max-h-[80vh] max-w-full object-contain rounded-lg pointer-events-none ${p.filter === "bw" ? "scan-bw" : p.filter === "contrast" ? "scan-contrast" : ""}`;
+      img.className = `max-h-[calc(100vh-132px)] max-w-full object-contain rounded-lg pointer-events-none ${p.filter === "bw" ? "scan-bw" : p.filter === "contrast" ? "scan-contrast" : ""}`;
       document.getElementById("lb-transform").style.transform = `translate(${lb.panX}px, ${lb.panY}px) scale(${lb.scale}) rotate(${lb.rotation}deg)`;
+      const titleInput = document.getElementById("lb-title-input");
+      if (titleInput) titleInput.value = p.title || "";
       document.getElementById("lb-status").value = p.status || "todo";
       document.getElementById("lb-tags").value = (p.tags || []).join(", ");
       document.getElementById("lb-notes").value = p.notes || "";
+      const moveSel = document.getElementById("lb-move-target");
+      if (moveSel) {
+        const opts = [];
+        Object.keys(state.curriculum).forEach(t => {
+          (state.curriculum[t] || []).forEach(s => {
+            const val = `${t}::${s}`;
+            const sel = t === p.theme && s === p.subTheme ? "selected" : "";
+            opts.push(`<option value="${escapeHtml(val)}" ${sel}>${escapeHtml(t)} — ${escapeHtml(s)}</option>`);
+          });
+        });
+        moveSel.innerHTML = opts.join("");
+      }
       document.getElementById("lb-filter-cycle").textContent = `Filtre: ${p.filter === "bw" ? "N&B" : p.filter === "contrast" ? "Contraste+" : "Normal"}`;
       document.getElementById("lb-zoom-reset").textContent = `${Math.round(lb.scale * 100)}%`;
       document.getElementById("lb-canvas").classList.toggle("pointer-events-none", !lb.drawEnabled);
-      document.getElementById("lb-draw-toggle").textContent = lb.drawEnabled ? "Actif" : "Activer";
+      document.getElementById("lb-draw-toggle").textContent = lb.drawEnabled ? "Terminer" : "Annoter";
+      const drawTools = document.getElementById("lb-draw-tools");
+      if (drawTools) {
+        drawTools.classList.toggle("hidden", !lb.drawEnabled);
+        drawTools.classList.toggle("flex", lb.drawEnabled);
+      }
       redrawStrokes();
     }
 
@@ -1602,8 +1696,12 @@
 
     function bindLightbox() {
       const lb = state.lightbox;
+      document.getElementById("lb-info-toggle").addEventListener("click", () => setLightboxInfoOpen(!lb.infoOpen));
+      document.getElementById("lb-info-close").addEventListener("click", () => setLightboxInfoOpen(false));
+      document.getElementById("lb-info-backdrop").addEventListener("click", () => setLightboxInfoOpen(false));
       document.getElementById("lb-close").addEventListener("click", () => {
         clearInterval(lb.slideshowTimer); lb.slideshowTimer = null;
+        setLightboxInfoOpen(false);
         document.getElementById("lightbox").classList.add("hidden");
         render();
       });
@@ -1633,6 +1731,27 @@
         const p = lb.items[lb.index]; if (!p) return;
         if (navigator.share) { try { await navigator.share({ title: p.title, text: p.notes || p.subTheme }); return; } catch (_) {} }
         const a = document.createElement("a"); a.href = p.dataUrl; a.download = `${p.title || "cours"}.jpg`; a.click();
+      });
+      document.getElementById("lb-share-drawer")?.addEventListener("click", () => document.getElementById("lb-share").click());
+      document.getElementById("lb-delete-photo")?.addEventListener("click", async () => {
+        const p = lb.items[lb.index]; if (!p) return;
+        const backup = { ...p };
+        state.photos = state.photos.filter(x => x.id !== p.id);
+        lb.items = lb.items.filter(x => x.id !== p.id);
+        await Storage.deletePhoto(p.id);
+        setLightboxInfoOpen(false);
+        if (!lb.items.length) {
+          document.getElementById("lightbox").classList.add("hidden");
+          render();
+        } else {
+          lb.index = Math.min(lb.index, lb.items.length - 1);
+          syncLightbox();
+        }
+        showToast("Photo supprimée", async () => {
+          state.photos.unshift(backup);
+          await Storage.putPhoto(backup);
+          render();
+        });
       });
 
       document.getElementById("lb-draw-toggle").addEventListener("click", () => { lb.drawEnabled = !lb.drawEnabled; syncLightbox(); });
@@ -1674,10 +1793,18 @@
 
       document.getElementById("lb-save-meta").addEventListener("click", async () => {
         const p = lb.items[lb.index]; if (!p) return;
+        const nextTitle = document.getElementById("lb-title-input")?.value.trim();
+        if (nextTitle) p.title = nextTitle;
         p.status = document.getElementById("lb-status").value;
         p.tags = document.getElementById("lb-tags").value.split(",").map(s => s.trim()).filter(Boolean);
         p.notes = document.getElementById("lb-notes").value;
+        const moveVal = document.getElementById("lb-move-target")?.value;
+        if (moveVal && moveVal.includes("::")) {
+          const [t, s] = moveVal.split("::");
+          if (t && s) { p.theme = t; p.subTheme = s; }
+        }
         await Storage.putPhoto(p);
+        document.getElementById("lb-title").textContent = p.title || `Page ${lb.index + 1}`;
         showToast("Métadonnées enregistrées");
       });
 
@@ -1732,7 +1859,7 @@
     }
 
     // =========================================================================
-    // 9. ANTI-ZOOM GLOBAL SUR TÉLÉPHONE (IOS / ANDROID)
+    // 9. PREVENT ACCIDENTAL PHONE PAGE ZOOM
     // =========================================================================
     function preventPhonePageZoom() {
       const blockIfOutsideInternalZoom = (e) => {
@@ -1755,7 +1882,7 @@
     }
 
     // =========================================================================
-    // 10. INITIALISATION & ÉVÉNEMENTS GLOBAUX
+    // 10. INIT & GLOBAL EVENTS
     // =========================================================================
     function render() {
       updateHeader();
@@ -1833,10 +1960,39 @@
       window.addEventListener("drop", (e) => { e.preventDefault(); dropOverlay.classList.remove("active"); handleFilesUpload(e.dataTransfer?.files); });
 
       document.addEventListener("keydown", (e) => {
+        const lbEl = document.getElementById("lightbox");
+        const lbOpen = lbEl && !lbEl.classList.contains("hidden");
+        const isTyping = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
+
         if (e.key === "Escape") {
+          if (lbOpen && state.lightbox.infoOpen) {
+            setLightboxInfoOpen(false);
+            return;
+          }
           closeContextMenu();
           document.getElementById("modal-backdrop").classList.add("hidden");
-          document.getElementById("lightbox").classList.add("hidden");
+          if (lbOpen) {
+            clearInterval(state.lightbox.slideshowTimer);
+            state.lightbox.slideshowTimer = null;
+            lbEl.classList.add("hidden");
+            render();
+          }
+          return;
+        }
+
+        if (lbOpen && !isTyping) {
+          if (e.key === "i" || e.key === "I") {
+            e.preventDefault();
+            setLightboxInfoOpen(!state.lightbox.infoOpen);
+          } else if (e.key === "ArrowLeft") {
+            state.lightbox.index = (state.lightbox.index - 1 + state.lightbox.items.length) % state.lightbox.items.length;
+            syncLightbox();
+          } else if (e.key === "ArrowRight") {
+            state.lightbox.index = (state.lightbox.index + 1) % state.lightbox.items.length;
+            syncLightbox();
+          } else if (e.key === "f" || e.key === "F") {
+            document.getElementById("lb-fav").click();
+          }
         }
       });
 
