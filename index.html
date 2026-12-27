@@ -1,756 +1,2579 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="fr" class="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#090e1a">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="CoursSnap">
-  <title>CoursSnap Pro — Organiseur de cours en photos</title>
-  <!-- ... existing code ... -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CoursSnap — Mes Cours en Photos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            bg: '#0b0f17',
+            surface: '#111827',
+            accent: '#6366f1'
+          }
+        }
+      }
+    };
+  </script>
   <style>
+    :root { color-scheme: dark; }
     body {
-      font-family: 'Inter', sans-serif;
-      background-color: #090e1a;
-      color: #f1f5f9;
-      -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: none;
+      background-color: #0b0f17;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
     }
-    /* Gestion des zones sûres (encoche iPhone / barre d'accueil) */
-    .safe-top { padding-top: env(safe-area-inset-top, 0px); }
-    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
-    .pb-safe-nav { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    /* Scrollbar discrète */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #475569; }
-    /* Animations douces */
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-    .animate-fade { animation: fadeIn 0.2s ease-out forwards; }
-    /* Zoom fluide dans la lightbox */
-    #lightbox-canvas-wrap {
-      transition: transform 0.12s ease-out;
-      transform-origin: center center;
-      touch-action: none;
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    #lightbox-img, #draw-canvas {
-      user-select: none;
-      -webkit-user-drag: none;
+    .animate-fade { animation: fadeIn 0.18s ease-out; }
+
+    .filter-chip {
+      background: #111827;
+      color: #94a3b8;
+      border: 1px solid #1f2937;
     }
-    /* Dropzone overlay */
+    .filter-chip:hover { color: #f8fafc; border-color: #374151; }
+    .filter-chip.active {
+      background: rgba(99, 102, 241, 0.18);
+      color: #c7d2fe;
+      border-color: rgba(99, 102, 241, 0.6);
+    }
+
+    #drop-overlay { display: none; }
     #drop-overlay.active { display: flex; }
 
-    /* ==================== FEUILLE DE STYLE IMPRESSION / PDF ==================== */
+    /* Scan filters */
+    .scan-normal { filter: none; }
+    .scan-contrast { filter: contrast(1.28) brightness(1.05) saturate(1.1); }
+    .scan-bw { filter: grayscale(1) contrast(1.55) brightness(1.08); }
+
+    /* Graph viewport */
+    .graph-stage {
+      background: radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.14) 1px, transparent 0);
+      background-size: 24px 24px;
+      background-color: #090d14;
+    }
+
+    /* Print styles */
     #print-area { display: none; }
     @media print {
-      body { background: #ffffff !important; color: #0f172a !important; }
-      header, aside, #mobile-bottom-nav, #drawer-overlay, main, #fab-container, #batch-bar, #modal-overlay, #lightbox, #toast, #drop-overlay {
-        display: none !important;
-      }
+      body > *:not(#print-area) { display: none !important; }
       #print-area {
         display: block !important;
-        padding: 0;
-        margin: 0;
+        background: #fff !important;
+        color: #111 !important;
+        padding: 16px;
       }
-      .print-page {
-        page-break-after: always;
-        padding: 12mm;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-      }
-      .print-page:last-child { page-break-after: auto; }
-      .print-page img {
-        max-width: 100%;
-        max-height: 220mm;
-        object-fit: contain;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        margin: 8px 0;
-      }
-      .print-header {
-        width: 100%;
-        border-bottom: 2px solid #0f172a;
-        padding-bottom: 6px;
-        margin-bottom: 10px;
-      }
-      .print-notes {
-        width: 100%;
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        padding: 8px 12px;
-        border-radius: 6px;
-        font-size: 11pt;
-        margin-top: 8px;
-      }
+      .print-page { page-break-after: always; margin-bottom: 24px; }
+      .print-page img { max-width: 100%; max-height: 70vh; object-fit: contain; border: 1px solid #ddd; }
     }
   </style>
 </head>
-<body class="min-h-screen flex bg-[#090e1a] text-slate-100">
+<body class="min-h-screen flex flex-col bg-[#0b0f17] text-slate-100">
 
-  <!-- ==================== SIDEBAR FIXE (PC) ==================== -->
-  <aside class="hidden lg:flex flex-col w-72 shrink-0 h-screen sticky top-0 bg-[#0c1220] border-r border-slate-800/80 z-30">
-    <div id="sidebar-logo" class="px-5 py-4 flex items-center gap-3 cursor-pointer border-b border-slate-800/60">
-      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0">
-        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
-        </svg>
-      </div>
-      <div>
-        <p class="text-base font-bold tracking-tight text-white leading-tight">CoursSnap</p>
-        <p class="text-[11px] text-slate-400">Terminale générale</p>
-      </div>
-    </div>
-
-    <div class="p-3 space-y-1.5 border-b border-slate-800/60">
-      <button id="side-flash-review" class="w-full px-3 py-2.5 rounded-xl bg-gradient-to-r from-amber-500/20 to-rose-500/20 hover:from-amber-500/30 hover:to-rose-500/30 border border-amber-500/30 text-amber-200 text-xs font-semibold flex items-center gap-2 transition">
-        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-        <span>Révision rapide (Flash-view)</span>
-      </button>
-    </div>
-
-    <div id="sidebar-tree" class="flex-1 overflow-y-auto p-3 space-y-1">
-      <!-- Rempli dynamiquement -->
-    </div>
-
-    <div class="p-3 border-t border-slate-800/60 text-[10px] text-slate-500 text-center">
-      Glisse-dépose des photos ici • Raccourcis : ← → Espace R Échap
-    </div>
-  </aside>
-
-  <!-- ==================== TIROIR LATÉRAL (MOBILE DRAWER) ==================== -->
-  <div id="drawer-overlay" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm lg:hidden">
-    <div id="drawer-panel" class="w-80 max-w-[85vw] h-full bg-[#0c1220] border-r border-slate-800 flex flex-col safe-top safe-bottom">
-      <div class="px-4 py-3.5 flex items-center justify-between border-b border-slate-800/80">
-        <p class="font-bold text-white text-sm">Matières & Chapitres</p>
-        <button id="drawer-close" class="w-10 h-10 rounded-xl bg-slate-800/80 flex items-center justify-center text-slate-300" aria-label="Fermer le menu">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-      <div class="p-3 border-b border-slate-800/60">
-        <button id="drawer-flash-review" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-gradient-to-r from-amber-500/20 to-rose-500/20 border border-amber-500/30 text-amber-200 text-xs font-semibold flex items-center justify-center gap-2">
-          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-          Mode Révision rapide (Flash-view)
-        </button>
-      </div>
-      <div id="drawer-tree" class="flex-1 overflow-y-auto p-3 space-y-1">
-        <!-- Rempli dynamiquement -->
-      </div>
+  <!-- OVERLAY DRAG & DROP -->
+  <div id="drop-overlay" class="fixed inset-0 z-[80] bg-indigo-950/80 backdrop-blur-sm border-4 border-dashed border-indigo-400 items-center justify-center p-6 pointer-events-none">
+    <div class="rounded-3xl bg-[#111827] border border-indigo-500/50 px-8 py-7 text-center shadow-2xl">
+      <p class="text-xl font-bold text-white">Dépose tes photos de cours ici</p>
+      <p id="drop-target-label" class="text-sm text-indigo-300 mt-1">Classement automatique dans le chapitre actif</p>
     </div>
   </div>
 
-  <!-- ==================== WRAPPER PRINCIPAL ==================== -->
-  <div class="flex-1 flex flex-col min-w-0 min-h-screen">
-
-    <!-- OVERLAY DRAG & DROP -->
-    <div id="drop-overlay" class="hidden fixed inset-0 z-[70] bg-indigo-950/90 backdrop-blur-md border-4 border-dashed border-indigo-400 items-center justify-center p-6 pointer-events-none">
-      <!-- ... existing code ... -->
-    </div>
-
-    <!-- HEADER FIXE -->
-    <header class="sticky top-0 z-30 bg-[#0f172a]/90 backdrop-blur-md border-b border-slate-800/80 safe-top">
-      <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
-        <!-- Gauche : menu hamburger (mobile) / retour / logo -->
-        <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-          <button id="btn-drawer" class="lg:hidden min-w-[44px] min-h-[44px] rounded-xl bg-slate-800/70 hover:bg-slate-700 text-slate-200 flex items-center justify-center transition active:scale-95 shrink-0" aria-label="Menu des matières">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
-          </button>
-          <button id="btn-back" class="hidden min-w-[44px] min-h-[44px] rounded-xl bg-slate-800/70 hover:bg-slate-700 text-slate-200 flex items-center justify-center transition active:scale-95 shrink-0" title="Retour" aria-label="Retour">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-          </button>
-          <div id="header-logo" class="flex items-center gap-2 cursor-pointer select-none min-w-0">
-            <div class="lg:hidden w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0">
-              <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
-              </svg>
+  <!-- HEADER -->
+  <header class="sticky top-0 z-40 bg-[#0b0f17]/90 backdrop-blur-md border-b border-slate-800/90">
+    <div class="max-w-7xl mx-auto px-4 py-3 space-y-3">
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="btn-logo-home" type="button" class="flex items-center gap-2.5 text-left group">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-extrabold text-white shadow-lg shadow-indigo-600/30 group-hover:bg-indigo-500 transition">
+              CS
             </div>
-            <div class="min-w-0">
-              <h1 id="header-title" class="text-sm sm:text-lg font-bold tracking-tight truncate leading-tight">CoursSnap</h1>
-              <p id="header-subtitle" class="text-[10px] sm:text-[11px] text-slate-400 truncate leading-tight">Terminale générale</p>
+            <div>
+              <h1 class="text-base font-extrabold text-white leading-tight">CoursSnap</h1>
+              <p class="text-[11px] text-slate-400">Terminale générale • Photos &amp; Arbre</p>
             </div>
+          </button>
+
+          <!-- Fil d'Ariane -->
+          <nav id="breadcrumb" class="hidden md:flex items-center gap-1.5 text-xs text-slate-400 ml-2"></nav>
+        </div>
+
+        <!-- Navigation vues -->
+        <div class="flex items-center gap-1.5 bg-[#111827] p-1 rounded-xl border border-slate-800">
+          <button type="button" data-nav="courses" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">Cours</button>
+          <button type="button" data-nav="graph" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">Graphiques &amp; Arbre</button>
+          <button type="button" data-nav="stats" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">Stats</button>
+        </div>
+
+        <!-- Actions rapides -->
+        <div class="flex items-center gap-2">
+          <div class="relative">
+            <input id="search-input" type="search" placeholder="Rechercher cours, #tag..." class="w-44 lg:w-56 pl-8 pr-3 py-1.5 rounded-xl bg-[#111827] border border-slate-800 focus:border-indigo-500 focus:outline-none text-xs text-white placeholder:text-slate-500">
+            <span class="absolute left-2.5 top-1.5 text-slate-500 text-xs">⌕</span>
           </div>
-        </div>
-
-        <!-- Droite : Révision / Stats / PDF / Export / Import -->
-        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <button id="btn-flash-header" class="hidden sm:flex min-h-[38px] px-2.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-semibold items-center gap-1.5 transition active:scale-95" title="Mode Révision rapide (À revoir / En cours)">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-            <span class="hidden xl:inline">Flash-view</span>
-          </button>
-          <button id="btn-stats" class="hidden lg:flex min-h-[38px] px-2.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-amber-300 text-xs font-medium items-center gap-1.5 transition active:scale-95" title="Statistiques & Réglages">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-            <span class="hidden md:inline">Stats</span>
-          </button>
-          <button id="btn-print-pdf" class="hidden min-w-[40px] min-h-[40px] sm:min-h-[38px] px-2 sm:px-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-rose-300 text-xs font-medium items-center justify-center gap-1.5 transition active:scale-95" title="Exporter en PDF / Imprimer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-            <span class="hidden md:inline">PDF</span>
-          </button>
-          <button id="btn-export" class="min-w-[40px] min-h-[40px] sm:min-h-[38px] px-2 sm:px-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-indigo-300 text-xs font-medium flex items-center justify-center gap-1.5 transition active:scale-95" title="Exporter en JSON">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-            <span class="hidden md:inline">Exporter</span>
-          </button>
-          <button id="btn-import" class="min-w-[40px] min-h-[40px] sm:min-h-[38px] px-2 sm:px-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-emerald-300 text-xs font-medium flex items-center justify-center gap-1.5 transition active:scale-95" title="Importer un JSON">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-            <span class="hidden md:inline">Importer</span>
-          </button>
-          <input id="input-import-json" type="file" accept="application/json,.json" class="hidden">
+          <button id="btn-export-json" type="button" class="px-2.5 py-1.5 rounded-xl bg-[#111827] hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-200" title="Exporter JSON">Export</button>
+          <button id="btn-import-json" type="button" class="px-2.5 py-1.5 rounded-xl bg-[#111827] hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-200" title="Importer JSON">Import</button>
+          <button id="btn-print-pdf" type="button" class="px-2.5 py-1.5 rounded-xl bg-[#111827] hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-200" title="Exporter / Imprimer PDF">PDF</button>
+          <input id="import-json-input" type="file" accept="application/json,.json" class="hidden">
         </div>
       </div>
 
-      <!-- Barre de recherche globale + Filtres rapides -->
-      <div id="search-bar-container" class="max-w-6xl mx-auto px-3 sm:px-4 pb-2.5 space-y-2">
-        <div class="relative">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/></svg>
-          <input id="search-input" type="search" placeholder="Rechercher un cours, une note, un tag (#formule)..." class="w-full pl-10 pr-10 py-2.5 sm:py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/70 focus:border-indigo-500 transition">
-          <button id="btn-clear-search" class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-          </button>
-        </div>
-        <!-- Filtres rapides par statut -->
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-          <button class="filter-chip min-h-[32px] px-3 py-1 rounded-lg text-[11px] font-semibold transition shrink-0" data-filter="all">Tous</button>
-          <button class="filter-chip min-h-[32px] px-3 py-1 rounded-lg text-[11px] font-semibold transition shrink-0" data-filter="fav">★ Favoris</button>
-          <button class="filter-chip min-h-[32px] px-3 py-1 rounded-lg text-[11px] font-semibold transition shrink-0" data-filter="review">● À revoir</button>
-          <button class="filter-chip min-h-[32px] px-3 py-1 rounded-lg text-[11px] font-semibold transition shrink-0" data-filter="progress">● En cours</button>
-          <button class="filter-chip min-h-[32px] px-3 py-1 rounded-lg text-[11px] font-semibold transition shrink-0" data-filter="mastered">● Maîtrisé</button>
-        </div>
+      <!-- Barre de filtres -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-0.5">
+        <button type="button" class="filter-chip px-2.5 py-1 rounded-lg text-[11px] font-semibold transition shrink-0" data-filter="all">Tous</button>
+        <button type="button" class="filter-chip px-2.5 py-1 rounded-lg text-[11px] font-semibold transition shrink-0" data-filter="fav">★ Favoris</button>
+        <button type="button" class="filter-chip px-2.5 py-1 rounded-lg text-[11px] font-semibold transition shrink-0" data-filter="recent">🕒 Derniers ajouts</button>
+        <button type="button" class="filter-chip px-2.5 py-1 rounded-lg text-[11px] font-semibold transition shrink-0" data-filter="todo">⚡ À réviser</button>
+        <button type="button" class="filter-chip px-2.5 py-1 rounded-lg text-[11px] font-semibold transition shrink-0" data-filter="review">● À revoir</button>
+        <button type="button" class="filter-chip px-2.5 py-1 rounded-lg text-[11px] font-semibold transition shrink-0" data-filter="progress">● En cours</button>
+        <button type="button" class="filter-chip px-2.5 py-1 rounded-lg text-[11px] font-semibold transition shrink-0" data-filter="mastered">● Maîtrisé</button>
       </div>
-    </header>
-
-    <!-- CONTENU PRINCIPAL -->
-    <main id="app-main" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-5 pb-safe-nav lg:pb-24">
-      <!-- Rendu dynamique par JS -->
-    </main>
-
-  </div>
-
-  <!-- ==================== BARRE D'ACTIONS EN LOT (SÉLECTION MULTIPLE) ==================== -->
-  <div id="batch-bar" class="hidden fixed bottom-20 lg:bottom-5 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-lg bg-slate-900/95 backdrop-blur-md border border-indigo-500/40 rounded-2xl px-4 py-3 shadow-2xl flex items-center justify-between gap-2">
-    <!-- ... existing code ... -->
-  </div>
-
-  <!-- ==================== BOUTON FLOTTANT (FAB) - PC UNIQUEMENT ==================== -->
-  <div id="fab-container" class="hidden lg:flex fixed bottom-5 right-5 z-30 items-center gap-2.5">
-    <!-- ... existing code ... -->
-  </div>
-
-  <!-- ==================== BARRE DE NAVIGATION BASSE FIXE (MOBILE) ==================== -->
-  <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#0c1220]/95 backdrop-blur-lg border-t border-slate-800/90 safe-bottom">
-    <div class="grid grid-cols-5 items-center px-1 pt-1.5 pb-1">
-      <button id="bnav-courses" class="min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-indigo-400 transition active:scale-95">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
-        <span class="text-[10px] font-semibold">Cours</span>
-      </button>
-      <button id="bnav-search" class="min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-white transition active:scale-95">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/></svg>
-        <span class="text-[10px] font-medium">Rechercher</span>
-      </button>
-      <div class="flex flex-col items-center justify-center -mt-5">
-        <button id="bnav-photo" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-600/40 flex items-center justify-center border-4 border-[#0c1220] transition active:scale-95" aria-label="Prendre une photo">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-        </button>
-      </div>
-      <button id="bnav-favs" class="min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-amber-300 transition active:scale-95">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
-        <span class="text-[10px] font-medium">Favoris</span>
-      </button>
-      <button id="bnav-stats" class="min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-white transition active:scale-95">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-        <span class="text-[10px] font-medium">Stats</span>
-      </button>
     </div>
-  </nav>
+  </header>
 
-  <!-- Inputs fichiers cachés -->
-  <!-- ... existing code ... -->
+  <!-- CONTENU PRINCIPAL -->
+  <main id="app-main" class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 pb-28"></main>
 
-  <!-- ==================== MODALE GÉNÉRIQUE ==================== -->
-  <!-- ... existing code ... -->
+  <!-- BOUTONS FLOTTANTS AJOUT PHOTO -->
+  <div id="fab-bar" class="fixed bottom-6 right-6 z-30 flex items-center gap-2.5">
+    <button id="btn-camera" type="button" class="px-4 py-3 rounded-2xl bg-[#111827] hover:bg-slate-800 border border-slate-700 text-slate-100 text-xs font-semibold shadow-2xl flex items-center gap-2 transition">
+      <span>📷</span><span>Caméra</span>
+    </button>
+    <button id="btn-upload" type="button" class="px-4 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-2xl shadow-indigo-600/35 flex items-center gap-2 transition">
+      <span>＋</span><span>Ajouter photos</span>
+    </button>
+    <input id="file-upload-input" type="file" accept="image/*" multiple class="hidden">
+    <input id="camera-input" type="file" accept="image/*" capture="environment" class="hidden">
+  </div>
 
-  <!-- ==================== VISIONNEUSE PLEIN ÉCRAN + ÉDITEUR / ANNOTATIONS ==================== -->
-  <div id="lightbox" class="hidden fixed inset-0 z-50 bg-[#050811]/98 flex flex-col safe-top safe-bottom">
-    <!-- Barre supérieure -->
-    <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
-      <div class="min-w-0 pr-2 flex items-center gap-2">
-        <button id="lb-fav" class="min-w-[38px] min-h-[38px] rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 flex items-center justify-center transition" title="Ajouter aux favoris">
-          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-        </button>
+  <!-- BARRE D'ACTION SÉLECTION MULTIPLE -->
+  <div id="batch-bar" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-40 px-4 py-3 rounded-2xl bg-[#111827] border border-indigo-500/50 shadow-2xl flex items-center gap-3">
+    <span id="batch-count" class="text-xs font-bold text-indigo-300">0 sélectionnée(s)</span>
+    <button id="batch-fav" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 text-xs font-semibold hover:bg-amber-500/30">★ Favori</button>
+    <button id="batch-move" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-semibold hover:bg-slate-700">Déplacer</button>
+    <button id="batch-delete" type="button" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-500">Supprimer</button>
+    <button id="batch-cancel" type="button" class="px-2.5 py-1.5 rounded-xl text-slate-400 hover:text-white text-xs">Annuler</button>
+  </div>
+
+  <!-- MODALE GÉNÉRIQUE -->
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-[#111827] border border-slate-800 shadow-2xl overflow-hidden animate-fade">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 id="modal-title" class="text-sm font-bold text-white"></h3>
+        <button id="modal-close" type="button" class="text-slate-400 hover:text-white text-lg leading-none">✕</button>
+      </div>
+      <div id="modal-body" class="p-5 space-y-3 text-sm"></div>
+      <div id="modal-actions" class="px-5 py-3.5 border-t border-slate-800 flex items-center justify-end gap-2 bg-slate-950/40"></div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX & ÉDITEUR -->
+  <div id="lightbox" class="hidden fixed inset-0 z-50 bg-[#060911]/95 backdrop-blur-md flex flex-col">
+    <div class="px-4 py-3 border-b border-slate-800/90 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="lb-close" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">✕ Fermer</button>
         <div class="min-w-0">
-          <p id="lb-title" class="text-xs sm:text-sm font-semibold text-white truncate">Page de cours</p>
-          <p id="lb-meta" class="text-[10px] sm:text-[11px] text-slate-400 truncate">Matière • Chapitre</p>
+          <p id="lb-title" class="text-sm font-bold text-white truncate"></p>
+          <p id="lb-meta" class="text-[11px] text-slate-400 truncate"></p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1 shrink-0 flex-wrap justify-end">
-        <button id="lb-share" class="min-w-[38px] min-h-[38px] rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 flex items-center justify-center" title="Partager / Télécharger">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
-        </button>
-        <button id="lb-slideshow" class="min-w-[38px] min-h-[38px] rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 flex items-center justify-center" title="Mode Diaporama (Espace)">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        </button>
-        <button id="lb-rotate-left" class="min-w-[38px] min-h-[38px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center" title="Pivoter -90°">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
-        </button>
-        <button id="lb-rotate-right" class="min-w-[38px] min-h-[38px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center" title="Pivoter +90° (R)">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 10H11a8 8 0 00-8 8v2m18-10l-6 6m6-6l-6-6"/></svg>
-        </button>
-        <button id="lb-toggle-edit" class="min-w-[38px] min-h-[38px] rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 flex items-center justify-center" title="Filtres Scan & Surlignage">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-        </button>
-        <button id="lb-zoom-out" class="hidden sm:inline-flex p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200" title="Zoom -">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"/></svg>
-        </button>
-        <button id="lb-zoom-reset" class="hidden sm:inline-flex px-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 min-w-[42px] justify-center" title="Réinitialiser zoom">100%</button>
-        <button id="lb-zoom-in" class="hidden sm:inline-flex p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200" title="Zoom +">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-        </button>
-        <button id="lb-toggle-info" class="min-w-[38px] min-h-[38px] rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 flex items-center justify-center" title="Titre, Notes, Tags & Statut">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        </button>
-        <button id="lb-delete" class="min-w-[38px] min-h-[38px] rounded-xl bg-rose-950/70 hover:bg-rose-900 text-rose-300 flex items-center justify-center" title="Supprimer cette photo">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-        </button>
-        <button id="lb-close" class="min-w-[38px] min-h-[38px] ml-0.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center" title="Fermer (Échap)">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button id="lb-fav" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300" title="Favori (F)">★ Favori</button>
+        <button id="lb-zoom-out" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-white">−</button>
+        <span id="lb-zoom-label" class="text-xs text-slate-400 w-11 text-center">100%</span>
+        <button id="lb-zoom-in" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-white">+</button>
+        <button id="lb-rot-left" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-white" title="Rotation -90°">↺</button>
+        <button id="lb-rot-right" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-white" title="Rotation +90°">↻</button>
+        <select id="lb-filter" class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs text-slate-200">
+          <option value="normal">Scan : Normal</option>
+          <option value="contrast">Scan : Contraste+</option>
+          <option value="bw">Scan : N&amp;B</option>
+        </select>
+        <button id="lb-slideshow" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold">▶ Diapo</button>
+        <button id="lb-prev" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-white">◀</button>
+        <button id="lb-next" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-white">▶</button>
       </div>
     </div>
 
-    <!-- Barre d'outils Scan / Annotations (avec Undo & Gomme) -->
-    <div id="lb-edit-bar" class="hidden border-b border-slate-800 bg-slate-900/95 px-3 py-2 flex flex-wrap items-center justify-center gap-2 text-xs">
-      <div class="flex items-center gap-1 pr-2 border-r border-slate-700">
-        <span class="text-slate-400 mr-1">Scan :</span>
-        <button class="lb-filter-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium" data-scan="normal">Normal</button>
-        <button class="lb-filter-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium" data-scan="contrast">Contraste+</button>
-        <button class="lb-filter-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium" data-scan="bw">N&B Scan</button>
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
+      <div id="lb-stage" class="lg:col-span-8 relative overflow-hidden flex items-center justify-center p-4 select-none bg-[#05080f]">
+        <div id="lb-canvas-wrap" class="relative inline-block transition-transform duration-150">
+          <img id="lb-img" alt="" class="max-h-[74vh] max-w-full rounded-xl shadow-2xl scan-normal block pointer-events-none">
+          <canvas id="lb-draw-canvas" class="absolute inset-0 w-full h-full rounded-xl cursor-crosshair hidden"></canvas>
+        </div>
       </div>
-      <div class="flex items-center gap-1.5 flex-wrap justify-center">
-        <span class="text-slate-400">Stylo :</span>
-        <button id="draw-yellow" class="w-7 h-7 rounded-full bg-yellow-400/80 ring-2 ring-transparent hover:scale-110 transition" title="Surligneur jaune"></button>
-        <button id="draw-red" class="w-7 h-7 rounded-full bg-rose-500/80 ring-2 ring-transparent hover:scale-110 transition" title="Stylo rouge"></button>
-        <button id="draw-green" class="w-7 h-7 rounded-full bg-emerald-400/80 ring-2 ring-transparent hover:scale-110 transition" title="Surligneur vert"></button>
-        <button id="draw-eraser" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium" title="Gomme">Gomme</button>
-        <button id="draw-undo" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-medium" title="Annuler le dernier trait">Annuler</button>
-        <button id="draw-clear" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium">Tout effacer</button>
-        <button id="draw-save" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">Sauvegarder</button>
-      </div>
-    </div>
 
-    <!-- Barre d'évaluation rapide en Mode Révision (Flash-view) -->
-    <div id="lb-flash-bar" class="hidden border-b border-amber-500/30 bg-amber-950/30 px-3 py-2 flex items-center justify-center gap-2 text-xs">
-      <span class="text-amber-200 font-semibold mr-1">Révision :</span>
-      <button class="lb-quick-status px-3 py-1.5 rounded-xl bg-rose-600/80 hover:bg-rose-500 text-white font-semibold" data-qstatus="review">À revoir</button>
-      <button class="lb-quick-status px-3 py-1.5 rounded-xl bg-amber-600/80 hover:bg-amber-500 text-white font-semibold" data-qstatus="progress">En cours</button>
-      <button class="lb-quick-status px-3 py-1.5 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 text-white font-semibold" data-qstatus="mastered">Maîtrisé ✓</button>
-    </div>
-
-    <!-- Zone image + canvas de dessin -->
-    <div id="lb-stage" class="flex-1 relative overflow-hidden flex items-center justify-center p-2 sm:p-4">
-      <button id="lb-prev" class="fixed left-2 sm:left-3 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-slate-900/80 hover:bg-slate-800 text-white border border-slate-700/70 shadow-lg flex items-center justify-center transition active:scale-95" title="Précédente (←)">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-      </button>
-      <div id="lightbox-canvas-wrap" class="relative inline-block">
-        <img id="lightbox-img" src="" alt="Photo de cours" class="max-h-[75vh] max-w-[94vw] rounded-xl shadow-2xl block">
-        <canvas id="draw-canvas" class="hidden absolute inset-0 w-full h-full cursor-crosshair rounded-xl touch-none"></canvas>
-      </div>
-      <button id="lb-next" class="fixed right-2 sm:right-3 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-slate-900/80 hover:bg-slate-800 text-white border border-slate-700/70 shadow-lg flex items-center justify-center transition active:scale-95" title="Suivante (→)">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-      </button>
-    </div>
-
-    <!-- Bottom Sheet rétractable : titre / notes (+ dictée vocale) / tags / statut / déplacement -->
-    <div id="lb-info-panel" class="hidden border-t border-slate-700/80 bg-slate-900/98 backdrop-blur-md px-4 py-3.5 rounded-t-3xl sm:rounded-none max-h-[55vh] overflow-y-auto">
-      <div class="w-10 h-1 bg-slate-700 rounded-full mx-auto mb-3 sm:hidden"></div>
-      <div class="max-w-4xl mx-auto grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-        <div class="sm:col-span-5 space-y-2">
-          <input id="lb-edit-title" type="text" placeholder="Titre (ex. Page 1 - Définitions)" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-          <input id="lb-edit-tags" type="text" placeholder="Tags (ex: formule, definition, exercice)" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-          <div class="flex flex-wrap gap-1">
-            <button type="button" class="quick-tag px-2 py-1 rounded-lg bg-slate-800 text-[10px] text-indigo-300 hover:bg-slate-700" data-qtag="formule">#formule</button>
-            <button type="button" class="quick-tag px-2 py-1 rounded-lg bg-slate-800 text-[10px] text-indigo-300 hover:bg-slate-700" data-qtag="definition">#definition</button>
-            <button type="button" class="quick-tag px-2 py-1 rounded-lg bg-slate-800 text-[10px] text-indigo-300 hover:bg-slate-700" data-qtag="exercice">#exercice</button>
-            <button type="button" class="quick-tag px-2 py-1 rounded-lg bg-slate-800 text-[10px] text-amber-300 hover:bg-slate-700" data-qtag="arevoir">#arevoir</button>
+      <aside class="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-slate-800 bg-[#111827] p-4 overflow-y-auto space-y-4">
+        <div class="space-y-2">
+          <p class="text-xs font-bold uppercase tracking-wider text-indigo-300">Surlignage &amp; Annotations</p>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" data-draw="none" class="draw-tool px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-200 border border-slate-700">Curseur</button>
+            <button type="button" data-draw="#facc15" class="draw-tool px-2.5 py-1.5 rounded-lg bg-yellow-400/20 text-yellow-200 text-xs border border-yellow-400/40">Jaune</button>
+            <button type="button" data-draw="#fb7185" class="draw-tool px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-200 text-xs border border-rose-500/40">Rouge</button>
+            <button type="button" data-draw="#34d399" class="draw-tool px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-200 text-xs border border-emerald-500/40">Vert</button>
+            <button type="button" data-draw="eraser" class="draw-tool px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-200 border border-slate-700">Gomme</button>
+            <button id="lb-draw-undo" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Annuler</button>
+            <button id="lb-draw-clear" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-rose-300">Effacer</button>
           </div>
-          <select id="lb-edit-status" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="review">Statut : ● À revoir</option>
-            <option value="progress">Statut : ● En cours</option>
-            <option value="mastered">Statut : ● Maîtrisé</option>
-          </select>
+          <button id="lb-save-edit" type="button" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Enregistrer retouche &amp; annotations</button>
         </div>
-        <div class="sm:col-span-5 relative">
-          <textarea id="lb-edit-notes" rows="4" placeholder="Notes / résumé / points à revoir..." class="w-full h-full min-h-[100px] px-3 py-2.5 pr-11 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
-          <button id="lb-btn-voice" type="button" class="absolute right-2 bottom-2 w-9 h-9 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/40 text-indigo-200 flex items-center justify-center transition" title="Dictée vocale">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
-          </button>
+
+        <div class="border-t border-slate-800 pt-3 space-y-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Titre de la page</label>
+            <input id="lb-edit-title" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Statut de révision</label>
+            <select id="lb-edit-status" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+              <option value="review">À revoir</option>
+              <option value="progress">En cours</option>
+              <option value="mastered">Maîtrisé</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tags (séparés par des virgules)</label>
+            <input id="lb-edit-tags" type="text" placeholder="formule, démonstration, oral" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Notes</label>
+            <textarea id="lb-edit-notes" rows="4" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></textarea>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="lb-save-meta" type="button" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Sauvegarder infos</button>
+            <button id="lb-delete-photo" type="button" class="px-3 py-2 rounded-xl bg-rose-950 hover:bg-rose-900 text-rose-200 text-xs font-semibold">Supprimer</button>
+          </div>
         </div>
-        <div class="sm:col-span-2 flex sm:flex-col justify-end gap-2">
-          <button id="lb-move-single" type="button" class="flex-1 sm:flex-none px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">Déplacer</button>
-          <button id="lb-save-info" type="button" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition active:scale-95">Enregistrer</button>
-        </div>
-      </div>
+      </aside>
     </div>
   </div>
-  <!-- ... existing code ... -->
+
+  <!-- ZONE D'IMPRESSION / EXPORT PDF -->
+  <div id="print-area"></div>
+
+  <!-- MENU CONTEXTUEL CLIC DROIT -->
+  <div id="context-menu" class="hidden fixed z-[65] w-64 rounded-2xl bg-[#111827] border border-slate-700/90 shadow-2xl p-1.5 animate-fade">
+    <div class="px-3 py-2 border-b border-slate-800/80 mb-1">
+      <p id="ctx-kind" class="text-[10px] uppercase tracking-wider font-bold text-indigo-400">Élément</p>
+      <p id="ctx-label" class="text-xs font-semibold text-white truncate"></p>
+    </div>
+    <button id="ctx-fav" type="button" class="w-full px-3 py-2 rounded-xl text-left text-xs font-medium text-amber-300 hover:bg-slate-800 flex items-center gap-2">
+      <span>★</span><span id="ctx-fav-text">Ajouter aux favoris</span>
+    </button>
+    <button id="ctx-rename" type="button" class="w-full px-3 py-2 rounded-xl text-left text-xs font-medium text-slate-200 hover:bg-slate-800 flex items-center gap-2">
+      <span>✎</span><span>Renommer</span>
+    </button>
+    <div id="ctx-color-section" class="hidden px-3 py-2 space-y-1.5">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-semibold text-slate-300">Couleur du thème</span>
+        <input id="ctx-color-input" type="color" class="w-6 h-5 rounded cursor-pointer bg-transparent border-0 p-0">
+      </div>
+      <div id="ctx-color-swatches" class="flex items-center gap-1.5 flex-wrap"></div>
+    </div>
+    <button id="ctx-copy" type="button" class="hidden w-full px-3 py-2 rounded-xl text-left text-xs font-medium text-indigo-300 hover:bg-slate-800 flex items-center gap-2">
+      <span>⧉</span><span>Copier le résumé du chapitre</span>
+    </button>
+    <div class="my-1 border-t border-slate-800/80"></div>
+    <button id="ctx-delete" type="button" class="w-full px-3 py-2 rounded-xl text-left text-xs font-medium text-rose-300 hover:bg-rose-950/70 flex items-center gap-2">
+      <span>✕</span><span>Supprimer</span>
+    </button>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white shadow-2xl flex items-center gap-3">
+    <span id="toast-msg"></span>
+    <button id="toast-undo" type="button" class="hidden px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Annuler</button>
+  </div>
+
+  <script>
+    const DEFAULT_TREE = {
+      "Spécialité Mathématiques": [
+        "Suites numériques et récurrence",
+        "Limites de fonctions",
+        "Continuité et dérivation",
+        "Fonction logarithme népérien",
+        "Primitives et équations différentielles",
+        "Calcul intégral",
+        "Combinatoire et dénombrement",
+        "Vecteurs, droites et plans de l'espace",
+        "Orthogonalité et distances dans l'espace",
+        "Représentations paramétriques et équations cartésiennes",
+        "Succession d'épreuves indépendantes et schéma de Bernoulli",
+        "Sommes de variables aléatoires et concentration",
+        "Loi des grands nombres",
+        "Algorithmique et programmation (Python)"
+      ],
+      "Option Mathématiques Expertes": [
+        "Nombres complexes : point de vue algébrique et trigonométrique",
+        "Nombres complexes : équations polynomiales et géométrie",
+        "Divisibilité et congruences",
+        "PGCD, théorèmes de Bézout et de Gauss",
+        "Nombres premiers",
+        "Matrices : opérations et calcul matriciel",
+        "Matrices inversibles et systèmes linéaires",
+        "Suites de matrices et chaînes de Markov",
+        "Graphes"
+      ],
+      "Spécialité Physique-Chimie": [
+        "Constitution et transformations de la matière : acides et bases",
+        "Suivi temporel d'une transformation chimique et cinétique",
+        "Équilibre chimique et constante d'acidité",
+        "Méthodes physiques d'analyse chimique",
+        "Synthèse organique et stratégies de synthèse",
+        "Mouvement et interactions : cinématique et lois de Newton",
+        "Mouvement dans un champ uniforme (pesanteur et électrique)",
+        "Mouvement circulaire et lois de Kepler",
+        "Énergie mécanique et bilans énergétiques",
+        "Thermodynamique : premier principe et transferts thermiques",
+        "Ondes mécaniques progressives et périodiques",
+        "Interférences et diffraction",
+        "Optique : lunette astronomique",
+        "Phénomènes quantiques et physique nucléaire",
+        "Électricité : circuits RC et oscillateurs"
+      ],
+      "Philosophie": [
+        "La conscience, l'inconscient et le sujet",
+        "La raison et le réel",
+        "La liberté",
+        "Le désir",
+        "L'existence et le temps",
+        "La culture",
+        "L'art",
+        "Le travail et la technique",
+        "L'histoire",
+        "La société et les échanges",
+        "La politique",
+        "La justice et le droit",
+        "La morale",
+        "La religion",
+        "La vérité",
+        "La démonstration",
+        "Le vivant"
+      ],
+      "Histoire-Géographie": [
+        "Fragilités des démocraties et totalitarismes en Europe (1919-1939)",
+        "Les géants d'une reconstruction (1945-1989)",
+        "De nouveaux rapports de force mondiaux (depuis 1991)",
+        "Le projet d'une Europe unie depuis la fin de la Seconde Guerre mondiale",
+        "Mers et océans : vecteurs essentiels de la mondialisation",
+        "Dynamiques territoriales, coopérations et tensions dans la mondialisation",
+        "La France et l'Europe dans le monde",
+        "Mémoires : histoire et mémoires des conflits du XXe siècle"
+      ],
+      "Anglais (Section Européenne / DNL)": [
+        "Identités et échanges",
+        "Espace privé et espace public",
+        "Art et pouvoir",
+        "Citoyenneté et mondes virtuels",
+        "Fictions et réalités",
+        "Territoire et mémoire",
+        "DNL : vocabulaire scientifique, textes et exposés thématiques"
+      ],
+      "Espagnol": [
+        "Identités et échanges",
+        "Espace privé et espace public",
+        "Art et pouvoir",
+        "Citoyenneté et mondes virtuels",
+        "Fictions et réalités",
+        "Territoire et mémoire"
+      ]
+    };
+
+    const THEME_COLORS = [
+      "#6366f1", "#10b981", "#f59e0b", "#ec4899",
+      "#06b6d4", "#8b5cf6", "#ef4444", "#14b8a6"
+    ];
+
+    const STATUS_META = {
+      review: { label: "À revoir", badge: "bg-rose-500/20 text-rose-200 border-rose-500/40" },
+      progress: { label: "En cours", badge: "bg-amber-500/20 text-amber-200 border-amber-500/40" },
+      mastered: { label: "Maîtrisé", badge: "bg-emerald-500/20 text-emerald-200 border-emerald-500/40" }
+    };
+
     const state = {
       tree: {},
+      themeColors: {},
+      favorites: { themes: [], subThemes: [] },
       photos: [],
       settings: { quality: 0.78, maxDim: 1600 },
-      view: "themes", // "themes" | "subthemes" | "gallery"
+      nav: "courses",
+      courseLevel: "themes",
       currentTheme: null,
       currentSubTheme: null,
+      statusFilter: "all",
       searchQuery: "",
-      statusFilter: "all", // "all" | "fav" | "review" | "progress" | "mastered"
-      sortOrder: "order", // "order" | "newest" | "oldest" | "title" | "status" | "fav"
-      // Sélection multiple
+      sortOrder: "order",
       selectMode: false,
       selectedIds: new Set(),
-      // Lightbox & édition
+      graphMode: "tree",
+      graphThemeFilter: "ALL",
+      graphShowPhotos: false,
+      graphPaused: false,
+      favoritesSidebarOpen: true,
       lbList: [],
       lbIndex: 0,
       lbZoom: 1,
-      flashMode: false,
-      slideshowTimer: null,
-      activeScan: "normal",
-      drawColor: null,
-      isEraser: false,
+      lbRotation: 0,
+      lbFilter: "normal",
+      lbTimer: null,
+      drawMode: null,
+      drawColor: "#facc15",
+      drawHistory: [],
       isDrawing: false,
-      hasDrawn: false,
-      undoStack: [],
-      pendingTarget: null
+      contextMenu: null,
+      undoBuffer: null
     };
-    // ... existing code ...
-    function render() {
-      updateFilterChips();
-      updateBatchBar();
-      renderSidebarTree();
-      const main = document.getElementById("app-main");
-      // ... existing code ...
+
+    // Rebuilt Canvas Force/Network engine state
+    const networkEngine = {
+      rafId: null,
+      paused: false,
+      nodes: [],
+      links: [],
+      byId: new Map(),
+      width: 1000,
+      height: 600,
+      dpr: 1,
+      camera: { x: 0, y: 0, scale: 1 },
+      hoverNode: null,
+      dragNode: null,
+      dragMoved: false,
+      panning: false,
+      panStart: { x: 0, y: 0 },
+      camStart: { x: 0, y: 0 },
+      pointerWorld: { x: 0, y: 0 },
+      canvas: null,
+      ctx: null,
+      tooltip: null,
+      signature: ""
+    };
+
+    // --- INDEXEDDB + FALLBACK MÉMOIRE ---
+    const DB_NAME = "courssnap_db_v1";
+    let db = null;
+    let dbAvailable = true;
+    const memoryMeta = new Map();
+    const memoryPhotos = new Map();
+
+    function cloneSafe(obj) {
+      if (typeof structuredClone === "function") return structuredClone(obj);
+      return JSON.parse(JSON.stringify(obj));
     }
 
-    function renderSidebarTree() {
-      const html = Object.entries(state.tree).map(([t, subs]) => {
-        const count = state.photos.filter(p => p.theme === t).length;
-        const isOpen = state.currentTheme === t;
-        return `
-          <div class="rounded-xl overflow-hidden">
-            <button class="w-full px-3 py-2 text-left text-xs font-semibold flex items-center justify-between gap-2 rounded-xl transition ${isOpen ? "bg-indigo-600/20 text-indigo-200" : "text-slate-300 hover:bg-slate-800/70"}" data-side-theme="${escapeHtml(t)}">
-              <span class="truncate">${escapeHtml(t)}</span>
-              <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-400 shrink-0">${count}</span>
-            </button>
-            ${isOpen ? `
-              <div class="pl-3 mt-1 space-y-0.5 border-l border-slate-800 ml-3">
-                ${subs.map(s => `
-                  <button class="w-full px-2.5 py-1.5 text-left text-[11px] rounded-lg truncate transition ${state.currentSubTheme === s ? "bg-slate-800 text-white font-semibold" : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/40"}" data-side-sub="${escapeHtml(s)}" data-side-parent="${escapeHtml(t)}">
-                    ${escapeHtml(s)}
-                  </button>
-                `).join("")}
-              </div>
-            ` : ""}
-          </div>
-        `;
-      }).join("");
-
-      ["sidebar-tree", "drawer-tree"].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.innerHTML = html;
-        el.querySelectorAll("[data-side-theme]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            state.currentTheme = btn.dataset.sideTheme;
-            state.currentSubTheme = null;
-            state.view = "subthemes";
-            render();
-          });
-        });
-        el.querySelectorAll("[data-side-sub]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            state.currentTheme = btn.dataset.sideParent;
-            state.currentSubTheme = btn.dataset.sideSub;
-            state.view = "gallery";
-            closeDrawer();
-            render();
-          });
-        });
+    function openDB() {
+      return new Promise((resolve) => {
+        if (!("indexedDB" in window)) {
+          dbAvailable = false;
+          resolve(null);
+          return;
+        }
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const d = e.target.result;
+            if (!d.objectStoreNames.contains("photos")) d.createObjectStore("photos", { keyPath: "id" });
+            if (!d.objectStoreNames.contains("meta")) d.createObjectStore("meta", { keyPath: "key" });
+          };
+          req.onsuccess = () => { db = req.result; dbAvailable = true; resolve(db); };
+          req.onerror = () => { dbAvailable = false; resolve(null); };
+        } catch (_) {
+          dbAvailable = false;
+          resolve(null);
+        }
       });
     }
 
-    function openDrawer() { document.getElementById("drawer-overlay").classList.remove("hidden"); }
-    function closeDrawer() { document.getElementById("drawer-overlay").classList.add("hidden"); }
-    // ... existing code ...
-    // --- VUE 3 : GALERIE DES PHOTOS ---
-    function getGalleryPhotos() {
-      const list = state.photos.filter(p => p.theme === state.currentTheme && p.subTheme === state.currentSubTheme && matchesFilters(p));
-      const rank = { review: 0, progress: 1, mastered: 2 };
-      if (state.sortOrder === "newest") return list.sort((a, b) => b.createdAt - a.createdAt);
-      if (state.sortOrder === "oldest") return list.sort((a, b) => a.createdAt - b.createdAt);
-      if (state.sortOrder === "title") return list.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
-      if (state.sortOrder === "status") return list.sort((a, b) => (rank[a.status || "review"] ?? 0) - (rank[b.status || "review"] ?? 0));
-      if (state.sortOrder === "fav") return list.sort((a, b) => (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0));
-      return list.sort((a, b) => (a.order ?? a.createdAt) - (b.order ?? b.createdAt));
-    }
-    // ... existing code ...
-            <select id="sort-select" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="order" ${state.sortOrder === "order" ? "selected" : ""}>Ordre manuel</option>
-              <option value="newest" ${state.sortOrder === "newest" ? "selected" : ""}>Plus récentes</option>
-              <option value="oldest" ${state.sortOrder === "oldest" ? "selected" : ""}>Plus anciennes</option>
-              <option value="title" ${state.sortOrder === "title" ? "selected" : ""}>Titre A-Z</option>
-              <option value="status" ${state.sortOrder === "status" ? "selected" : ""}>Statut (À revoir d'abord)</option>
-              <option value="fav" ${state.sortOrder === "fav" ? "selected" : ""}>Favoris d'abord</option>
-            </select>
-    <!-- ... existing code ... -->
-    // =========================================================================
-    // 9. LIGHTBOX + ÉDITEUR SCAN (ROTATION / FILTRES) + ANNOTATIONS / DIAPORAMA
-    // =========================================================================
-    function startFlashReview() {
-      const list = state.photos.filter(p => (p.status || "review") !== "mastered");
-      if (!list.length) return showToast("Bravo ! Toutes tes photos sont maîtrisées 🎉");
-      closeDrawer();
-      openLightbox(list, 0, true);
-    }
-
-    function openLightbox(list, index, flashMode = false) {
-      state.lbList = list; state.lbIndex = index; state.lbZoom = 1;
-      state.flashMode = flashMode;
-      state.activeScan = "normal"; state.drawColor = null; state.isEraser = false; state.hasDrawn = false; state.undoStack = [];
-      stopSlideshow();
-      document.getElementById("lightbox").classList.remove("hidden");
-      document.getElementById("lb-info-panel").classList.add("hidden");
-      document.getElementById("lb-edit-bar").classList.add("hidden");
-      document.getElementById("draw-canvas").classList.add("hidden");
-      document.getElementById("lb-flash-bar").classList.toggle("hidden", !flashMode);
-      updateLightbox();
-    }
-    // ... existing code ...
-    function syncDrawCanvas() {
-      const img = document.getElementById("lightbox-img");
-      const cvs = document.getElementById("draw-canvas");
-      cvs.width = img.clientWidth || img.naturalWidth;
-      cvs.height = img.clientHeight || img.naturalHeight;
-      const ctx = cvs.getContext("2d");
-      ctx.clearRect(0, 0, cvs.width, cvs.height);
-      state.undoStack = [];
-    }
-
-    async function shareCurrentPhoto() {
-      const p = state.lbList[state.lbIndex];
-      if (!p) return;
-      try {
-        const res = await fetch(p.dataUrl);
-        const blob = await res.blob();
-        const fileName = `${(p.title || "cours").replace(/[^a-zA-Z0-9_-]/g, "_")}.jpg`;
-        const file = new File([blob], fileName, { type: "image/jpeg" });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ title: p.title || "CoursSnap", text: `${p.theme} — ${p.subTheme}`, files: [file] });
-        } else {
-          const a = document.createElement("a");
-          a.href = p.dataUrl; a.download = fileName; a.click();
-          showToast("Photo téléchargée !");
+    function idbPut(store, val) {
+      if (store === "meta") memoryMeta.set(val.key, cloneSafe(val));
+      if (store === "photos") memoryPhotos.set(val.id, cloneSafe(val));
+      if (!dbAvailable || !db) return Promise.resolve();
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(store, "readwrite");
+          tx.objectStore(store).put(val);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (_) {
+          dbAvailable = false;
+          resolve();
         }
-      } catch (err) {
-        if (err.name !== "AbortError") showToast("Partage annulé");
+      });
+    }
+
+    function idbDelete(store, key) {
+      if (store === "photos") memoryPhotos.delete(key);
+      if (!dbAvailable || !db) return Promise.resolve();
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(store, "readwrite");
+          tx.objectStore(store).delete(key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (_) {
+          dbAvailable = false;
+          resolve();
+        }
+      });
+    }
+
+    function idbGet(store, key) {
+      const fallback = store === "meta" ? memoryMeta.get(key) : memoryPhotos.get(key);
+      if (!dbAvailable || !db) return Promise.resolve(fallback);
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(store, "readonly");
+          const req = tx.objectStore(store).get(key);
+          req.onsuccess = () => resolve(req.result ?? fallback);
+          req.onerror = () => resolve(fallback);
+        } catch (_) {
+          resolve(fallback);
+        }
+      });
+    }
+
+    function idbGetAll(store) {
+      const fallback = store === "photos" ? Array.from(memoryPhotos.values()) : [];
+      if (!dbAvailable || !db) return Promise.resolve(fallback);
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(store, "readonly");
+          const req = tx.objectStore(store).getAll();
+          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : fallback);
+          req.onerror = () => resolve(fallback);
+        } catch (_) {
+          resolve(fallback);
+        }
+      });
+    }
+
+    // --- HELPERS ---
+    function escapeHtml(str = "") {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getThemeColor(theme) {
+      if (state.themeColors && state.themeColors[theme]) return state.themeColors[theme];
+      const keys = Object.keys(state.tree);
+      const idx = Math.max(0, keys.indexOf(theme));
+      return THEME_COLORS[idx % THEME_COLORS.length];
+    }
+
+    async function persistThemeColors() {
+      await idbPut("meta", { key: "colors", value: state.themeColors });
+    }
+
+    async function setThemeColor(theme, color) {
+      if (!theme || !color) return;
+      state.themeColors[theme] = color;
+      await persistThemeColors();
+      render();
+      showToast(`Couleur mise à jour pour "${theme}"`);
+    }
+
+    function showToast(msg, duration = 2600, undoAction = null) {
+      const el = document.getElementById("toast");
+      const msgEl = document.getElementById("toast-msg");
+      const undoBtn = document.getElementById("toast-undo");
+      if (!el || !msgEl || !undoBtn) return;
+      msgEl.textContent = msg;
+      state.undoBuffer = undoAction;
+      if (typeof undoAction === "function") {
+        undoBtn.classList.remove("hidden");
+        duration = Math.max(duration, 5500);
+      } else {
+        undoBtn.classList.add("hidden");
+      }
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        el.classList.add("hidden");
+        state.undoBuffer = null;
+      }, duration);
+    }
+
+    function isThemeFavorite(theme) {
+      return (state.favorites.themes || []).includes(theme);
+    }
+
+    function isSubThemeFavorite(theme, sub) {
+      return (state.favorites.subThemes || []).includes(`${theme}::${sub}`);
+    }
+
+    async function persistFavorites() {
+      await idbPut("meta", { key: "favorites", value: state.favorites });
+    }
+
+    async function toggleThemeFavorite(theme) {
+      const arr = [...(state.favorites.themes || [])];
+      const idx = arr.indexOf(theme);
+      if (idx >= 0) arr.splice(idx, 1); else arr.push(theme);
+      state.favorites.themes = arr;
+      await persistFavorites();
+      render();
+      showToast(idx >= 0 ? "Matière retirée des favoris" : "Matière ajoutée aux favoris");
+    }
+
+    async function toggleSubThemeFavorite(theme, sub) {
+      const key = `${theme}::${sub}`;
+      const arr = [...(state.favorites.subThemes || [])];
+      const idx = arr.indexOf(key);
+      if (idx >= 0) arr.splice(idx, 1); else arr.push(key);
+      state.favorites.subThemes = arr;
+      await persistFavorites();
+      render();
+      showToast(idx >= 0 ? "Chapitre retiré des favoris" : "Chapitre ajouté aux favoris");
+    }
+
+    async function togglePhotoFavorite(photoId) {
+      const p = state.photos.find(x => x.id === photoId);
+      if (!p) return;
+      p.favorite = !p.favorite;
+      await idbPut("photos", p);
+      if (!document.getElementById("lightbox").classList.contains("hidden")) updateLightboxMeta();
+      render();
+      showToast(p.favorite ? "Photo ajoutée aux favoris" : "Photo retirée des favoris");
+    }
+
+    function matchesFilters(p) {
+      if (state.statusFilter === "fav" && !p.favorite) return false;
+      if (state.statusFilter === "todo" && (p.status || "review") === "mastered") return false;
+      if (["review", "progress", "mastered"].includes(state.statusFilter) && (p.status || "review") !== state.statusFilter) return false;
+      if (state.searchQuery) {
+        const q = state.searchQuery.toLowerCase();
+        const hay = `${p.title || ""} ${p.notes || ""} ${p.theme || ""} ${p.subTheme || ""} ${(p.tags || []).join(" ")}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }
+
+    // --- MENU CONTEXTUEL CLIC DROIT UNIQUEMENT ---
+    function attachRightClick(el, onContextMenu) {
+      el.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onContextMenu(e);
+      });
+    }
+
+    function openContextMenu(x, y, config) {
+      const menu = document.getElementById("context-menu");
+      state.contextMenu = config;
+      document.getElementById("ctx-kind").textContent = config.kind;
+      document.getElementById("ctx-label").textContent = config.label;
+      document.getElementById("ctx-fav-text").textContent = config.isFav ? "Retirer des favoris" : "Ajouter aux favoris";
+      document.getElementById("ctx-copy").classList.toggle("hidden", !config.onCopy);
+
+      const colorSec = document.getElementById("ctx-color-section");
+      const colorInput = document.getElementById("ctx-color-input");
+      const swatchesEl = document.getElementById("ctx-color-swatches");
+
+      if (config.themeName && typeof config.onColorChange === "function") {
+        colorSec.classList.remove("hidden");
+        const currentColor = getThemeColor(config.themeName);
+        colorInput.value = currentColor;
+        const palette = [...new Set([...THEME_COLORS, currentColor])];
+        swatchesEl.innerHTML = palette.map(hex => `
+          <button type="button" class="ctx-swatch w-5 h-5 rounded-full border ${hex.toLowerCase() === currentColor.toLowerCase() ? "border-white scale-110 ring-2 ring-indigo-400/50" : "border-slate-700"}" style="background:${hex}" data-color="${hex}" title="${hex}"></button>
+        `).join("");
+        swatchesEl.querySelectorAll(".ctx-swatch").forEach(btn => {
+          btn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            await config.onColorChange(btn.dataset.color);
+            closeContextMenu();
+          });
+        });
+        colorInput.onchange = async (e) => {
+          await config.onColorChange(e.target.value);
+          closeContextMenu();
+        };
+      } else {
+        colorSec.classList.add("hidden");
+        colorInput.onchange = null;
+      }
+
+      menu.classList.remove("hidden");
+      const rect = menu.getBoundingClientRect();
+      const pad = 12;
+      const w = rect.width || 256;
+      const h = rect.height || 230;
+      const left = Math.min(window.innerWidth - w - pad, Math.max(pad, (x || window.innerWidth / 2) - 20));
+      const top = Math.min(window.innerHeight - h - pad, Math.max(pad, (y || window.innerHeight / 2) - 16));
+      menu.style.left = `${left}px`;
+      menu.style.top = `${top}px`;
+    }
+
+    function closeContextMenu() {
+      document.getElementById("context-menu").classList.add("hidden");
+      state.contextMenu = null;
+    }
+
+    function copyChapterSummary(theme, sub) {
+      const photos = state.photos.filter(p => p.theme === theme && p.subTheme === sub);
+      const done = photos.filter(p => p.status === "mastered").length;
+      const lines = [
+        `${theme} — ${sub}`,
+        `Progression : ${done}/${photos.length} maîtrisée(s)`,
+        ...photos.map((p, i) => `${i + 1}. ${p.title || `Page ${i + 1}`} [${STATUS_META[p.status || "review"].label}]${p.notes ? ` — ${p.notes}` : ""}`)
+      ];
+      const text = lines.join("\n");
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("Résumé copié dans le presse-papiers"));
+      } else {
+        showToast("Presse-papiers indisponible");
       }
     }
 
-    function openMoveSingleModal() {
-      const p = state.lbList[state.lbIndex];
-      if (!p) return;
+    // --- MODALE ---
+    function openModal({ title, bodyHtml, actions = [] }) {
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-body").innerHTML = bodyHtml;
+      const actEl = document.getElementById("modal-actions");
+      actEl.innerHTML = "";
+      actions.forEach(a => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = a.label;
+        btn.className = a.className || "px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold";
+        btn.addEventListener("click", a.onClick);
+        actEl.appendChild(btn);
+      });
+      document.getElementById("modal-overlay").classList.remove("hidden");
+      setTimeout(() => document.getElementById("m-name")?.focus(), 20);
+    }
+
+    function closeModal() {
+      document.getElementById("modal-overlay").classList.add("hidden");
+    }
+
+    // --- COMPRESSION PHOTO ---
+    function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(reader.error);
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Image invalide"));
+          img.onload = () => {
+            const maxDim = state.settings.maxDim || 1600;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              const ratio = Math.min(maxDim / width, maxDim / height);
+              width = Math.round(width * ratio);
+              height = Math.round(height * ratio);
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL("image/jpeg", state.settings.quality || 0.78);
+            resolve({ dataUrl, width, height });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleIncomingFiles(files) {
+      const list = Array.from(files || []).filter(f => f.type.startsWith("image/"));
+      if (!list.length) return;
+
       const themes = Object.keys(state.tree);
-      const buildSub = t => (state.tree[t] || []).map(s => `<option value="${escapeHtml(s)}" ${s === p.subTheme && t === p.theme ? "selected" : ""}>${escapeHtml(s)}</option>`).join("");
+      const theme = state.currentTheme && state.tree[state.currentTheme] ? state.currentTheme : themes[0];
+      const subs = state.tree[theme] || [];
+      const subTheme = state.currentSubTheme && subs.includes(state.currentSubTheme) ? state.currentSubTheme : subs[0];
+
+      if (!theme || !subTheme) {
+        showToast("Ajoute d'abord une matière et un chapitre");
+        return;
+      }
+
+      let added = 0;
+      for (const file of list) {
+        try {
+          const { dataUrl, width, height } = await compressImage(file);
+          const photo = {
+            id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            theme,
+            subTheme,
+            title: file.name.replace(/\.[^.]+$/, ""),
+            notes: "",
+            tags: [],
+            status: "review",
+            favorite: false,
+            filter: "normal",
+            rotation: 0,
+            width,
+            height,
+            dataUrl,
+            createdAt: Date.now() + added,
+            order: state.photos.length + added
+          };
+          await idbPut("photos", photo);
+          state.photos.push(photo);
+          added++;
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      if (added > 0) {
+        state.nav = "courses";
+        state.currentTheme = theme;
+        state.currentSubTheme = subTheme;
+        state.courseLevel = "gallery";
+        render();
+        showToast(`${added} photo(s) ajoutée(s) dans ${subTheme}`);
+      }
+    }
+
+    // --- CRUD MATIÈRES / CHAPITRES / PHOTOS ---
+    function openAddThemeModal() {
       openModal({
-        title: "Déplacer cette photo",
-        bodyHtml: `
-          <select id="mvs-theme" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">${themes.map(t => `<option value="${escapeHtml(t)}" ${t === p.theme ? "selected" : ""}>${escapeHtml(t)}</option>`).join("")}</select>
-          <select id="mvs-sub" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">${buildSub(p.theme)}</select>
-        `,
+        title: "Nouvelle matière",
+        bodyHtml: `<input id="m-name" type="text" placeholder="Ex: NSI" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white">`,
         actions: [
           { label: "Annuler", onClick: closeModal },
           {
-            label: "Déplacer", className: "px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold",
+            label: "Créer",
+            className: "px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold",
             onClick: async () => {
-              p.theme = document.getElementById("mvs-theme").value;
-              p.subTheme = document.getElementById("mvs-sub").value;
-              await idbPut("photos", p);
-              closeModal(); updateLightbox(); render(); showToast("Photo déplacée");
+              const name = document.getElementById("m-name").value.trim();
+              if (!name) return;
+              if (state.tree[name]) return showToast("Cette matière existe déjà");
+              state.tree[name] = [];
+              state.themeColors[name] = THEME_COLORS[Object.keys(state.tree).length % THEME_COLORS.length];
+              await idbPut("meta", { key: "tree", value: state.tree });
+              await persistThemeColors();
+              closeModal();
+              render();
+              showToast("Matière ajoutée");
             }
           }
         ]
       });
-      document.getElementById("mvs-theme")?.addEventListener("change", e => { document.getElementById("mvs-sub").innerHTML = buildSub(e.target.value); });
     }
-    // ... existing code ...
-      // Navigation & Drawer Mobile
-      document.getElementById("btn-drawer").addEventListener("click", openDrawer);
-      document.getElementById("drawer-close").addEventListener("click", closeDrawer);
-      document.getElementById("drawer-overlay").addEventListener("click", e => { if (e.target.id === "drawer-overlay") closeDrawer(); });
-      document.getElementById("sidebar-logo").addEventListener("click", () => document.getElementById("header-logo").click());
-      document.getElementById("side-flash-review").addEventListener("click", startFlashReview);
-      document.getElementById("drawer-flash-review").addEventListener("click", startFlashReview);
-      document.getElementById("btn-flash-header").addEventListener("click", startFlashReview);
 
-      // Barre de navigation basse (mobile)
-      document.getElementById("bnav-courses").addEventListener("click", () => {
-        state.searchQuery = ""; state.statusFilter = "all";
+    function openAddSubThemeModal() {
+      const theme = state.currentTheme;
+      if (!theme || !state.tree[theme]) return;
+      openModal({
+        title: "Nouveau chapitre",
+        bodyHtml: `<input id="m-name" type="text" placeholder="Ex: Équations différentielles" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white">`,
+        actions: [
+          { label: "Annuler", onClick: closeModal },
+          {
+            label: "Créer",
+            className: "px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold",
+            onClick: async () => {
+              const name = document.getElementById("m-name").value.trim();
+              if (!name) return;
+              if (state.tree[theme].includes(name)) return showToast("Ce chapitre existe déjà");
+              state.tree[theme].push(name);
+              await idbPut("meta", { key: "tree", value: state.tree });
+              closeModal();
+              render();
+              showToast("Chapitre ajouté");
+            }
+          }
+        ]
+      });
+    }
+
+    function openRenameThemeModal(theme) {
+      openModal({
+        title: "Renommer la matière",
+        bodyHtml: `<input id="m-name" type="text" value="${escapeHtml(theme)}" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white">`,
+        actions: [
+          { label: "Annuler", onClick: closeModal },
+          {
+            label: "Valider",
+            className: "px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold",
+            onClick: async () => {
+              const next = document.getElementById("m-name").value.trim();
+              if (!next || next === theme) return closeModal();
+              if (state.tree[next]) return showToast("Ce nom existe déjà");
+              const rebuilt = {};
+              for (const k of Object.keys(state.tree)) rebuilt[k === theme ? next : k] = state.tree[k];
+              state.tree = rebuilt;
+              if (state.themeColors && state.themeColors[theme]) {
+                state.themeColors[next] = state.themeColors[theme];
+                delete state.themeColors[theme];
+                await persistThemeColors();
+              }
+              state.favorites.themes = (state.favorites.themes || []).map(t => t === theme ? next : t);
+              state.favorites.subThemes = (state.favorites.subThemes || []).map(key => {
+                const [t, s] = key.split("::");
+                return t === theme ? `${next}::${s}` : key;
+              });
+              for (const p of state.photos) {
+                if (p.theme === theme) { p.theme = next; await idbPut("photos", p); }
+              }
+              if (state.currentTheme === theme) state.currentTheme = next;
+              await idbPut("meta", { key: "tree", value: state.tree });
+              await persistFavorites();
+              closeModal();
+              render();
+              showToast("Matière renommée");
+            }
+          }
+        ]
+      });
+    }
+
+    async function deleteTheme(theme) {
+      const removedSubs = cloneSafe(state.tree[theme] || []);
+      const removedPhotos = state.photos.filter(p => p.theme === theme).map(p => cloneSafe(p));
+      const removedColor = state.themeColors?.[theme];
+      const wasFav = isThemeFavorite(theme);
+      delete state.tree[theme];
+      if (state.themeColors) delete state.themeColors[theme];
+      state.favorites.themes = (state.favorites.themes || []).filter(t => t !== theme);
+      for (const p of removedPhotos) await idbDelete("photos", p.id);
+      state.photos = state.photos.filter(p => p.theme !== theme);
+      if (state.currentTheme === theme) { state.currentTheme = null; state.courseLevel = "themes"; }
+      await idbPut("meta", { key: "tree", value: state.tree });
+      await persistThemeColors();
+      await persistFavorites();
+      render();
+      showToast(`"${theme}" supprimée`, 5500, async () => {
+        state.tree[theme] = removedSubs;
+        if (removedColor) state.themeColors[theme] = removedColor;
+        if (wasFav) state.favorites.themes.push(theme);
+        for (const p of removedPhotos) { await idbPut("photos", p); state.photos.push(p); }
+        await idbPut("meta", { key: "tree", value: state.tree });
+        await persistThemeColors();
+        await persistFavorites();
+        render();
+        showToast("Matière restaurée");
+      });
+    }
+
+    function openRenameSubThemeModal(sub) {
+      openModal({
+        title: "Renommer le chapitre",
+        bodyHtml: `<input id="m-name" type="text" value="${escapeHtml(sub)}" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white">`,
+        actions: [
+          { label: "Annuler", onClick: closeModal },
+          {
+            label: "Valider",
+            className: "px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold",
+            onClick: async () => {
+              const next = document.getElementById("m-name").value.trim();
+              if (!next || next === sub) return closeModal();
+              const theme = state.currentTheme;
+              state.tree[theme] = (state.tree[theme] || []).map(s => s === sub ? next : s);
+              const oldKey = `${theme}::${sub}`;
+              state.favorites.subThemes = (state.favorites.subThemes || []).map(k => k === oldKey ? `${theme}::${next}` : k);
+              for (const p of state.photos) {
+                if (p.theme === theme && p.subTheme === sub) { p.subTheme = next; await idbPut("photos", p); }
+              }
+              if (state.currentSubTheme === sub) state.currentSubTheme = next;
+              await idbPut("meta", { key: "tree", value: state.tree });
+              await persistFavorites();
+              closeModal();
+              render();
+              showToast("Chapitre renommé");
+            }
+          }
+        ]
+      });
+    }
+
+    async function deleteSubTheme(sub) {
+      const theme = state.currentTheme;
+      const removedPhotos = state.photos.filter(p => p.theme === theme && p.subTheme === sub).map(p => cloneSafe(p));
+      const key = `${theme}::${sub}`;
+      const wasFav = (state.favorites.subThemes || []).includes(key);
+      state.tree[theme] = (state.tree[theme] || []).filter(s => s !== sub);
+      state.favorites.subThemes = (state.favorites.subThemes || []).filter(k => k !== key);
+      for (const p of removedPhotos) await idbDelete("photos", p.id);
+      state.photos = state.photos.filter(p => !(p.theme === theme && p.subTheme === sub));
+      if (state.currentSubTheme === sub) { state.currentSubTheme = null; state.courseLevel = "subthemes"; }
+      await idbPut("meta", { key: "tree", value: state.tree });
+      await persistFavorites();
+      render();
+      showToast(`"${sub}" supprimé`, 5500, async () => {
+        state.tree[theme] = state.tree[theme] || [];
+        state.tree[theme].push(sub);
+        if (wasFav) state.favorites.subThemes.push(key);
+        for (const p of removedPhotos) { await idbPut("photos", p); state.photos.push(p); }
+        await idbPut("meta", { key: "tree", value: state.tree });
+        await persistFavorites();
+        render();
+        showToast("Chapitre restauré");
+      });
+    }
+
+    function openRenamePhotoModal(photo) {
+      openModal({
+        title: "Renommer la photo",
+        bodyHtml: `<input id="m-name" type="text" value="${escapeHtml(photo.title || "")}" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white">`,
+        actions: [
+          { label: "Annuler", onClick: closeModal },
+          {
+            label: "Valider",
+            className: "px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold",
+            onClick: async () => {
+              photo.title = document.getElementById("m-name").value.trim();
+              await idbPut("photos", photo);
+              closeModal();
+              render();
+              showToast("Photo renommée");
+            }
+          }
+        ]
+      });
+    }
+
+    async function deletePhotoWithUndo(photo) {
+      const backup = cloneSafe(photo);
+      await idbDelete("photos", photo.id);
+      state.photos = state.photos.filter(p => p.id !== photo.id);
+      render();
+      showToast("Photo supprimée", 5500, async () => {
+        await idbPut("photos", backup);
+        state.photos.push(backup);
+        render();
+        showToast("Photo restaurée");
+      });
+    }
+
+    // --- RENDU PRINCIPAL ---
+    function render() {
+      stopNetworkSim();
+      updateHeaderNav();
+      updateBreadcrumb();
+      updateBatchBar();
+
+      const main = document.getElementById("app-main");
+      if (!main) return;
+      if (state.nav === "graph") return renderGraphView(main);
+      if (state.nav === "stats") return renderStatsView(main);
+
+      if (state.searchQuery || ["fav", "recent", "todo", "review", "progress", "mastered"].includes(state.statusFilter)) {
+        if (state.courseLevel !== "gallery") return renderFilteredView(main);
+      }
+
+      if (state.courseLevel === "subthemes" && state.tree[state.currentTheme]) return renderSubThemesView(main);
+      if (state.courseLevel === "gallery" && state.tree[state.currentTheme]) return renderGalleryView(main);
+      return renderThemesView(main);
+    }
+
+    function updateHeaderNav() {
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        const active = btn.dataset.nav === state.nav;
+        btn.className = `nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition ${active ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-white"}`;
+      });
+      document.querySelectorAll(".filter-chip").forEach(chip => {
+        chip.classList.toggle("active", chip.dataset.filter === state.statusFilter);
+      });
+    }
+
+    function updateBreadcrumb() {
+      const bc = document.getElementById("breadcrumb");
+      if (!bc) return;
+      if (state.nav !== "courses" || state.courseLevel === "themes") {
+        bc.classList.add("hidden");
+        return;
+      }
+      bc.classList.remove("hidden");
+      const parts = [`<button id="bc-home" type="button" class="hover:text-white">Matières</button>`];
+      if (state.currentTheme) {
+        parts.push(`<span>/</span><button id="bc-theme" type="button" class="hover:text-white truncate max-w-[180px]">${escapeHtml(state.currentTheme)}</button>`);
+      }
+      if (state.courseLevel === "gallery" && state.currentSubTheme) {
+        parts.push(`<span>/</span><span class="text-indigo-300 font-medium truncate max-w-[180px]">${escapeHtml(state.currentSubTheme)}</span>`);
+      }
+      bc.innerHTML = parts.join("");
+      document.getElementById("bc-home")?.addEventListener("click", () => { state.courseLevel = "themes"; render(); });
+      document.getElementById("bc-theme")?.addEventListener("click", () => { state.courseLevel = "subthemes"; render(); });
+    }
+
+    function updateBatchBar() {
+      const bar = document.getElementById("batch-bar");
+      if (!bar) return;
+      if (!state.selectMode || state.selectedIds.size === 0) {
+        bar.classList.add("hidden");
+        return;
+      }
+      bar.classList.remove("hidden");
+      document.getElementById("batch-count").textContent = `${state.selectedIds.size} sélectionnée(s)`;
+    }
+
+    // --- VUE COURS : MATIÈRES ---
+    function renderThemesView(main) {
+      const themes = Object.keys(state.tree);
+      const favThemes = themes.filter(isThemeFavorite);
+      const favSubs = (state.favorites.subThemes || [])
+        .map(key => {
+          const [theme, subTheme] = key.split("::");
+          return state.tree[theme]?.includes(subTheme) ? { theme, subTheme } : null;
+        })
+        .filter(Boolean);
+      const favPhotos = state.photos.filter(p => p.favorite);
+      const total = state.photos.length;
+      const mastered = state.photos.filter(p => p.status === "mastered").length;
+      const pct = total ? Math.round((mastered / total) * 100) : 0;
+
+      main.innerHTML = `
+        <div class="mb-5 p-4 rounded-2xl bg-[#111827] border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade">
+          <div class="space-y-1.5 flex-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-200">Progression globale</span>
+              <span class="text-emerald-400 font-bold">${mastered}/${total} maîtrisées (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400" style="width:${pct}%"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-toggle-favs" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold">
+              ${state.favoritesSidebarOpen ? "Masquer favoris" : "Favoris"}
+            </button>
+            <button id="btn-go-graph" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-semibold">Arbre complet</button>
+            <button id="btn-add-theme" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">+ Matière</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 animate-fade">
+          ${state.favoritesSidebarOpen ? `
+            <aside class="lg:col-span-3 space-y-3">
+              <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-amber-300">★ Favoris</h3>
+                  <span class="text-[11px] text-slate-400">${favThemes.length + favSubs.length + favPhotos.length}</span>
+                </div>
+                ${(favThemes.length + favSubs.length + favPhotos.length) === 0 ? `
+                  <p class="text-xs text-slate-500">Clic droit sur une matière, un chapitre ou une photo pour épingler, renommer ou colorer.</p>
+                ` : `
+                  <div class="space-y-1.5">
+                    ${favThemes.map(t => `<button type="button" class="fav-theme w-full text-left px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 truncate" data-theme="${escapeHtml(t)}">★ ${escapeHtml(t)}</button>`).join("")}
+                    ${favSubs.map(s => `<button type="button" class="fav-sub w-full text-left px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs text-indigo-200 truncate" data-theme="${escapeHtml(s.theme)}" data-sub="${escapeHtml(s.subTheme)}">📘 ${escapeHtml(s.subTheme)}</button>`).join("")}
+                    ${favPhotos.slice(0, 6).map(p => `<button type="button" class="fav-photo w-full text-left px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs text-amber-200 truncate" data-id="${p.id}">🖼 ${escapeHtml(p.title || "Photo")}</button>`).join("")}
+                  </div>
+                `}
+              </div>
+            </aside>
+          ` : ""}
+
+          <div class="${state.favoritesSidebarOpen ? "lg:col-span-9" : "lg:col-span-12"} grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${themes.map(theme => {
+              const subs = state.tree[theme] || [];
+              const photos = state.photos.filter(p => p.theme === theme);
+              const done = photos.filter(p => p.status === "mastered").length;
+              const pPct = photos.length ? Math.round((done / photos.length) * 100) : 0;
+              const color = getThemeColor(theme);
+              const isFav = isThemeFavorite(theme);
+              return `
+                <div class="theme-card group rounded-2xl bg-[#111827] border ${isFav ? "border-amber-500/50" : "border-slate-800"} hover:border-indigo-500/60 p-5 flex flex-col justify-between transition shadow-lg" style="${isFav ? "" : `border-color:${color}55`}" data-theme="${escapeHtml(theme)}">
+                  <div>
+                    <div class="flex items-start justify-between gap-2 mb-3">
+                      <span class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-200">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:${color}"></span>
+                        ${subs.length} chapitres
+                      </span>
+                      ${isFav ? `<span class="text-amber-300 text-xs font-bold" title="Favori">★</span>` : `<span class="text-[10px] text-slate-500">Clic droit</span>`}
+                    </div>
+                    <h2 class="open-theme text-base font-bold text-white cursor-pointer hover:text-indigo-300 transition" data-theme="${escapeHtml(theme)}">${escapeHtml(theme)}</h2>
+                  </div>
+                  <div class="mt-4 pt-3 border-t border-slate-800/80 space-y-2">
+                    <div class="flex items-center justify-between text-xs text-slate-400">
+                      <span>${photos.length} photo(s)</span>
+                      <span class="text-emerald-400 font-medium">${pPct}% maîtrisé</span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                      <div class="h-full rounded-full" style="width:${pPct}%;background:${color}"></div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btn-toggle-favs")?.addEventListener("click", () => { state.favoritesSidebarOpen = !state.favoritesSidebarOpen; render(); });
+      document.getElementById("btn-go-graph")?.addEventListener("click", () => { state.nav = "graph"; render(); });
+      document.getElementById("btn-add-theme")?.addEventListener("click", openAddThemeModal);
+
+      main.querySelectorAll(".fav-theme").forEach(b => b.addEventListener("click", () => { state.currentTheme = b.dataset.theme; state.courseLevel = "subthemes"; render(); }));
+      main.querySelectorAll(".fav-sub").forEach(b => b.addEventListener("click", () => { state.currentTheme = b.dataset.theme; state.currentSubTheme = b.dataset.sub; state.courseLevel = "gallery"; render(); }));
+      main.querySelectorAll(".fav-photo").forEach(b => b.addEventListener("click", () => {
+        const p = state.photos.find(x => x.id === b.dataset.id);
+        if (!p) return;
+        const list = state.photos.filter(x => x.theme === p.theme && x.subTheme === p.subTheme);
+        openLightbox(list, Math.max(0, list.findIndex(x => x.id === p.id)));
+      }));
+      main.querySelectorAll(".open-theme").forEach(el => el.addEventListener("click", () => { state.currentTheme = el.dataset.theme; state.courseLevel = "subthemes"; render(); }));
+      main.querySelectorAll(".theme-card").forEach(card => {
+        const theme = card.dataset.theme;
+        attachRightClick(card, (e) => openContextMenu(e.clientX, e.clientY, {
+          kind: "Matière",
+          label: theme,
+          themeName: theme,
+          isFav: isThemeFavorite(theme),
+          onFav: () => toggleThemeFavorite(theme),
+          onRename: () => openRenameThemeModal(theme),
+          onColorChange: (hex) => setThemeColor(theme, hex),
+          onDelete: () => deleteTheme(theme)
+        }));
+      });
+    }
+
+    // --- VUE COURS : CHAPITRES ---
+    function renderSubThemesView(main) {
+      const theme = state.currentTheme;
+      const subs = state.tree[theme] || [];
+      const color = getThemeColor(theme);
+
+      main.innerHTML = `
+        <div class="mb-5 flex items-center justify-between gap-3 flex-wrap animate-fade">
+          <div>
+            <p class="text-xs font-semibold" style="color:${color}">Matière</p>
+            <h2 class="text-xl font-bold text-white">${escapeHtml(theme)}</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-back-themes" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">← Matières</button>
+            <button id="btn-add-sub" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">+ Chapitre</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 animate-fade">
+          ${subs.map(sub => {
+            const photos = state.photos.filter(p => p.theme === theme && p.subTheme === sub);
+            const done = photos.filter(p => p.status === "mastered").length;
+            const isFav = isSubThemeFavorite(theme, sub);
+            return `
+              <div class="sub-card rounded-2xl bg-[#111827] border ${isFav ? "border-amber-500/40" : "border-slate-800"} hover:border-indigo-500/60 p-4 flex flex-col justify-between gap-3 cursor-pointer transition shadow-lg" data-sub="${escapeHtml(sub)}">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="text-sm font-bold text-white leading-snug">${escapeHtml(sub)}</h3>
+                  ${isFav ? `<span class="text-amber-300 text-xs font-bold shrink-0">★</span>` : `<span class="text-[10px] text-slate-500 shrink-0">Clic droit</span>`}
+                </div>
+                <div class="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-800/80">
+                  <span>${photos.length} photo(s)</span>
+                  <span class="text-emerald-400 font-medium">${done}/${photos.length} maîtrisé</span>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+
+      document.getElementById("btn-back-themes")?.addEventListener("click", () => { state.courseLevel = "themes"; render(); });
+      document.getElementById("btn-add-sub")?.addEventListener("click", openAddSubThemeModal);
+
+      main.querySelectorAll(".sub-card").forEach(card => {
+        const sub = card.dataset.sub;
+        card.addEventListener("click", () => { state.currentSubTheme = sub; state.courseLevel = "gallery"; render(); });
+        attachRightClick(card, (e) => openContextMenu(e.clientX, e.clientY, {
+          kind: "Chapitre",
+          label: sub,
+          isFav: isSubThemeFavorite(theme, sub),
+          onFav: () => toggleSubThemeFavorite(theme, sub),
+          onRename: () => openRenameSubThemeModal(sub),
+          onCopy: () => copyChapterSummary(theme, sub),
+          onDelete: () => deleteSubTheme(sub)
+        }));
+      });
+    }
+
+    // --- VUE COURS : GALERIE ---
+    function getSortedPhotos(list) {
+      const rank = { review: 0, progress: 1, mastered: 2 };
+      const copy = [...list];
+      if (state.statusFilter === "recent") return copy.sort((a, b) => b.createdAt - a.createdAt);
+      if (state.sortOrder === "newest") return copy.sort((a, b) => b.createdAt - a.createdAt);
+      if (state.sortOrder === "oldest") return copy.sort((a, b) => a.createdAt - b.createdAt);
+      if (state.sortOrder === "title") return copy.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
+      if (state.sortOrder === "status") return copy.sort((a, b) => (rank[a.status || "review"] ?? 0) - (rank[b.status || "review"] ?? 0));
+      if (state.sortOrder === "fav") return copy.sort((a, b) => (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0));
+      return copy.sort((a, b) => (a.order ?? a.createdAt) - (b.order ?? b.createdAt));
+    }
+
+    function renderGalleryView(main) {
+      const photos = getSortedPhotos(state.photos.filter(p => p.theme === state.currentTheme && p.subTheme === state.currentSubTheme && matchesFilters(p)));
+      main.innerHTML = `
+        <div class="mb-5 flex items-center justify-between gap-3 flex-wrap animate-fade">
+          <div>
+            <p class="text-xs text-indigo-400 font-medium">${escapeHtml(state.currentTheme)}</p>
+            <h2 class="text-xl font-bold text-white">${escapeHtml(state.currentSubTheme)}</h2>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="sort-select" class="px-3 py-2 rounded-xl bg-[#111827] border border-slate-700 text-xs text-slate-200">
+              <option value="order" ${state.sortOrder === "order" ? "selected" : ""}>Ordre manuel</option>
+              <option value="newest" ${state.sortOrder === "newest" ? "selected" : ""}>Plus récentes</option>
+              <option value="oldest" ${state.sortOrder === "oldest" ? "selected" : ""}>Plus anciennes</option>
+              <option value="title" ${state.sortOrder === "title" ? "selected" : ""}>Titre A-Z</option>
+              <option value="status" ${state.sortOrder === "status" ? "selected" : ""}>Statut</option>
+              <option value="fav" ${state.sortOrder === "fav" ? "selected" : ""}>Favoris</option>
+            </select>
+            <button id="btn-copy-sub" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-semibold">Copier résumé</button>
+            <button id="btn-slideshow" type="button" class="px-3 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">▶ Diaporama</button>
+            <button id="btn-select" type="button" class="px-3 py-2 rounded-xl ${state.selectMode ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-200"} text-xs font-semibold">
+              ${state.selectMode ? "Terminer" : "Sélection multiple"}
+            </button>
+          </div>
+        </div>
+        ${renderPhotoGrid(photos)}
+      `;
+      bindGalleryEvents(photos);
+    }
+
+    function renderFilteredView(main) {
+      const photos = getSortedPhotos(state.photos.filter(matchesFilters));
+      main.innerHTML = `
+        <div class="mb-5 flex items-center justify-between gap-3 flex-wrap animate-fade">
+          <div>
+            <p class="text-xs text-indigo-400 font-medium">Résultats filtrés</p>
+            <h2 class="text-xl font-bold text-white">${photos.length} photo(s) trouvée(s)</h2>
+          </div>
+          <button id="btn-reset-filters" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Réinitialiser filtres</button>
+        </div>
+        ${renderPhotoGrid(photos)}
+      `;
+      document.getElementById("btn-reset-filters")?.addEventListener("click", () => {
+        state.statusFilter = "all";
+        state.searchQuery = "";
         document.getElementById("search-input").value = "";
-        document.getElementById("btn-clear-search").classList.add("hidden");
-        state.view = "themes"; state.currentTheme = null; state.currentSubTheme = null;
-        render(); window.scrollTo({ top: 0, behavior: "smooth" });
+        render();
       });
-      document.getElementById("bnav-search").addEventListener("click", () => {
-        const s = document.getElementById("search-input");
-        s.scrollIntoView({ behavior: "smooth", block: "center" });
-        setTimeout(() => s.focus(), 180);
-      });
-      document.getElementById("bnav-photo").addEventListener("click", () => document.getElementById("input-camera").click());
-      document.getElementById("bnav-favs").addEventListener("click", () => { state.statusFilter = "fav"; state.view = "themes"; render(); });
-      document.getElementById("bnav-stats").addEventListener("click", openStatsModal);
-      // ... existing code ...
-      // Lightbox controls
-      document.getElementById("lb-close").addEventListener("click", closeLightbox);
-      document.getElementById("lb-share").addEventListener("click", shareCurrentPhoto);
-      document.getElementById("lb-move-single").addEventListener("click", openMoveSingleModal);
-      document.getElementById("lb-slideshow").addEventListener("click", toggleSlideshow);
-      // ... existing code ...
-      // Tags rapides
-      document.querySelectorAll(".quick-tag").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const inp = document.getElementById("lb-edit-tags");
-          const tags = inp.value.split(",").map(x => x.trim()).filter(Boolean);
-          if (!tags.includes(btn.dataset.qtag)) tags.push(btn.dataset.qtag);
-          inp.value = tags.join(", ");
-        });
-      });
+      bindGalleryEvents(photos);
+    }
 
-      // Statut rapide (Mode Révision / Flash-view)
-      document.querySelectorAll(".lb-quick-status").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const p = state.lbList[state.lbIndex];
-          if (!p) return;
-          p.status = btn.dataset.qstatus;
-          await idbPut("photos", p);
+    function renderPhotoGrid(photos) {
+      if (!photos.length) {
+        return `<div class="rounded-2xl border border-dashed border-slate-700 bg-[#111827]/40 p-12 text-center text-sm text-slate-400">Aucune photo à afficher. Glisse-dépose des images ou utilise les boutons en bas à droite.</div>`;
+      }
+      return `
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 animate-fade">
+          ${photos.map((p, idx) => {
+            const st = STATUS_META[p.status || "review"];
+            const selected = state.selectedIds.has(p.id);
+            return `
+              <div class="photo-card group rounded-2xl bg-[#111827] border ${selected ? "border-indigo-500 ring-2 ring-indigo-500/40" : "border-slate-800 hover:border-slate-600"} overflow-hidden flex flex-col shadow-lg transition" data-id="${p.id}" data-idx="${idx}">
+                <div class="photo-open relative aspect-[4/3] bg-slate-950 cursor-pointer" data-idx="${idx}">
+                  <img src="${p.dataUrl}" alt="${escapeHtml(p.title || "Cours")}" class="w-full h-full object-cover ${p.filter === "bw" ? "scan-bw" : p.filter === "contrast" ? "scan-contrast" : ""}">
+                  <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-semibold border backdrop-blur-sm ${st.badge}">${st.label}</span>
+                  ${p.favorite ? `<span class="absolute top-2 right-2 w-6 h-6 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center text-xs font-bold shadow">★</span>` : ""}
+                  ${state.selectMode ? `<button type="button" class="photo-check absolute bottom-2 right-2 w-7 h-7 rounded-lg ${selected ? "bg-indigo-600 text-white" : "bg-slate-900/80 text-slate-300 border border-slate-600"} flex items-center justify-center text-xs font-bold" data-id="${p.id}">${selected ? "✓" : ""}</button>` : ""}
+                </div>
+                <div class="p-3 flex-1 flex flex-col justify-between gap-2">
+                  <div>
+                    <p class="text-xs font-bold text-white truncate">${escapeHtml(p.title || `Page ${idx + 1}`)}</p>
+                    <p class="text-[10px] text-slate-500 truncate">${escapeHtml(p.subTheme || "")}</p>
+                    ${p.notes ? `<p class="text-[11px] text-slate-400 line-clamp-2 mt-1">${escapeHtml(p.notes)}</p>` : ""}
+                  </div>
+                  ${(p.tags && p.tags.length) ? `<div class="flex flex-wrap gap-1">${p.tags.slice(0, 3).map(t => `<span class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 text-[10px]">#${escapeHtml(t)}</span>`).join("")}</div>` : ""}
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function bindGalleryEvents(photos) {
+      document.getElementById("sort-select")?.addEventListener("change", (e) => { state.sortOrder = e.target.value; render(); });
+      document.getElementById("btn-copy-sub")?.addEventListener("click", () => copyChapterSummary(state.currentTheme, state.currentSubTheme));
+      document.getElementById("btn-slideshow")?.addEventListener("click", () => {
+        if (!photos.length) return showToast("Aucune photo");
+        openLightbox(photos, 0);
+        toggleSlideshow();
+      });
+      document.getElementById("btn-select")?.addEventListener("click", () => {
+        state.selectMode = !state.selectMode;
+        state.selectedIds.clear();
+        render();
+      });
+      document.querySelectorAll(".photo-check").forEach(btn => btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.id;
+        if (state.selectedIds.has(id)) state.selectedIds.delete(id); else state.selectedIds.add(id);
+        render();
+      }));
+      document.querySelectorAll(".photo-open").forEach(el => el.addEventListener("click", () => {
+        const idx = Number(el.dataset.idx);
+        const p = photos[idx];
+        if (state.selectMode && p) {
+          if (state.selectedIds.has(p.id)) state.selectedIds.delete(p.id); else state.selectedIds.add(p.id);
           render();
-          if (state.lbIndex < state.lbList.length - 1) { state.lbIndex++; state.lbZoom = 1; updateLightbox(); }
-          else { closeLightbox(); showToast("Session de révision terminée 🎉"); }
+          return;
+        }
+        openLightbox(photos, idx);
+      }));
+      document.querySelectorAll(".photo-card").forEach(card => {
+        const p = state.photos.find(x => x.id === card.dataset.id);
+        if (!p) return;
+        attachRightClick(card, (e) => openContextMenu(e.clientX, e.clientY, {
+          kind: "Photo",
+          label: p.title || "Page de cours",
+          isFav: !!p.favorite,
+          onFav: () => togglePhotoFavorite(p.id),
+          onRename: () => openRenamePhotoModal(p),
+          onDelete: () => deletePhotoWithUndo(p)
+        }));
+      });
+    }
+
+    // --- VUE GRAPHIQUES & ARBRE ---
+    function renderGraphView(main) {
+      const themes = Object.keys(state.tree);
+      main.innerHTML = `
+        <div class="mb-4 flex items-center justify-between gap-3 flex-wrap animate-fade">
+          <div>
+            <h2 class="text-xl font-bold text-white">Graphiques &amp; Arbre des connaissances</h2>
+            <p class="text-xs text-slate-400">Clique sur un nœud pour naviguer • Molette pour zoomer • Glisse le fond pour déplacer</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="graph-theme-filter" class="px-3 py-2 rounded-xl bg-[#111827] border border-slate-700 text-xs text-slate-200">
+              <option value="ALL">Toutes les matières</option>
+              ${themes.map(t => `<option value="${escapeHtml(t)}" ${state.graphThemeFilter === t ? "selected" : ""}>${escapeHtml(t)}</option>`).join("")}
+            </select>
+            <div class="flex items-center bg-[#111827] p-1 rounded-xl border border-slate-800">
+              <button type="button" data-gmode="tree" class="gmode-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${state.graphMode === "tree" ? "bg-indigo-600 text-white" : "text-slate-400"}">Arbre</button>
+              <button type="button" data-gmode="radial" class="gmode-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${state.graphMode === "radial" ? "bg-indigo-600 text-white" : "text-slate-400"}">Carte mentale</button>
+              <button type="button" data-gmode="force" class="gmode-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${state.graphMode === "force" ? "bg-indigo-600 text-white" : "text-slate-400"}">Réseau</button>
+            </div>
+          </div>
+        </div>
+        <div id="graph-stage" class="graph-stage rounded-2xl border border-slate-800 overflow-hidden min-h-[600px] h-[72vh] relative shadow-2xl"></div>
+      `;
+
+      document.getElementById("graph-theme-filter")?.addEventListener("change", (e) => {
+        state.graphThemeFilter = e.target.value;
+        networkEngine.signature = "";
+        renderGraphStage();
+      });
+      main.querySelectorAll(".gmode-btn").forEach(btn => btn.addEventListener("click", () => {
+        state.graphMode = btn.dataset.gmode;
+        networkEngine.signature = "";
+        renderGraphView(main);
+      }));
+      renderGraphStage();
+    }
+
+    function stopNetworkSim() {
+      if (networkEngine.rafId) {
+        cancelAnimationFrame(networkEngine.rafId);
+        networkEngine.rafId = null;
+      }
+      networkEngine.dragNode = null;
+      networkEngine.panning = false;
+      if (networkEngine.tooltip) networkEngine.tooltip.classList.add("hidden");
+    }
+
+    function renderGraphStage() {
+      stopNetworkSim();
+      const stage = document.getElementById("graph-stage");
+      if (!stage) return;
+      const themes = state.graphThemeFilter === "ALL" ? Object.keys(state.tree) : [state.graphThemeFilter];
+
+      if (state.graphMode === "tree") renderHierarchicalTree(stage, themes);
+      else if (state.graphMode === "radial") renderRadialMindMap(stage, themes);
+      else renderRebuiltForceNetwork(stage, themes);
+    }
+
+    function renderHierarchicalTree(stage, themes) {
+      const rowH = 34;
+      let totalRows = 0;
+      const blocks = themes.map(theme => {
+        const subs = state.tree[theme] || [];
+        const rows = Math.max(1, subs.length);
+        const block = { theme, subs, startRow: totalRows, rows };
+        totalRows += rows + 1;
+        return block;
+      });
+
+      const height = Math.max(580, totalRows * rowH + 60);
+      const width = Math.max(1060, stage.clientWidth || 1100);
+      const rootX = 120;
+      const themeX = 390;
+      const subX = 720;
+      const rootY = height / 2;
+
+      const paths = [];
+      const nodes = [];
+
+      nodes.push(`<g class="cursor-pointer" id="g-root"><rect x="${rootX - 80}" y="${rootY - 20}" width="160" height="40" rx="12" fill="#4f46e5"/><text x="${rootX}" y="${rootY + 5}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">Terminale</text></g>`);
+
+      blocks.forEach(b => {
+        const color = getThemeColor(b.theme);
+        const ty = (b.startRow + b.rows / 2) * rowH + 30;
+        paths.push(`<path d="M ${rootX + 80} ${rootY} C ${(rootX + themeX) / 2} ${rootY}, ${(rootX + themeX) / 2} ${ty}, ${themeX - 110} ${ty}" fill="none" stroke="${color}" stroke-opacity="0.55" stroke-width="2"/>`);
+        nodes.push(`<g class="g-theme cursor-pointer" data-theme="${escapeHtml(b.theme)}"><rect x="${themeX - 110}" y="${ty - 16}" width="220" height="32" rx="10" fill="#111827" stroke="${color}" stroke-width="1.5"/><text x="${themeX}" y="${ty + 4}" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="600">${escapeHtml(b.theme.slice(0, 30))}</text></g>`);
+
+        b.subs.forEach((sub, idx) => {
+          const sy = (b.startRow + idx) * rowH + 30;
+          const pCount = state.photos.filter(p => p.theme === b.theme && p.subTheme === sub).length;
+          paths.push(`<path d="M ${themeX + 110} ${ty} C ${(themeX + subX) / 2} ${ty}, ${(themeX + subX) / 2} ${sy}, ${subX - 10} ${sy}" fill="none" stroke="#475569" stroke-opacity="0.65" stroke-width="1.3"/>`);
+          nodes.push(`<g class="g-sub cursor-pointer" data-theme="${escapeHtml(b.theme)}" data-sub="${escapeHtml(sub)}"><rect x="${subX - 10}" y="${sy - 13}" width="320" height="26" rx="8" fill="#0f172a" stroke="#1e293b"/><text x="${subX + 2}" y="${sy + 4}" fill="#cbd5e1" font-size="10.5">${escapeHtml(sub.slice(0, 44))} (${pCount})</text></g>`);
         });
       });
 
-      // Dictée vocale (Web Speech API)
-      document.getElementById("lb-btn-voice").addEventListener("click", () => {
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) return showToast("Dictée vocale non supportée sur ce navigateur");
-        const rec = new SR();
-        rec.lang = "fr-FR"; rec.interimResults = false;
-        showToast("Parle maintenant...");
-        rec.onresult = (e) => {
-          const txt = e.results[0][0].transcript;
-          const area = document.getElementById("lb-edit-notes");
-          area.value = area.value ? `${area.value} ${txt}` : txt;
-          showToast("Note dictée ajoutée !");
-        };
-        rec.onerror = () => showToast("Erreur microphone");
-        rec.start();
+      stage.innerHTML = `<div class="overflow-auto h-full"><svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${paths.join("")}${nodes.join("")}</svg></div>`;
+      bindGraphNodeClicks(stage);
+    }
+
+    function renderRadialMindMap(stage, themes) {
+      const w = Math.max(900, stage.clientWidth || 1000);
+      const h = 680;
+      const cx = w / 2;
+      const cy = h / 2;
+      const rTheme = 175;
+      const rSub = 300;
+      const elements = [];
+
+      const totalSubs = themes.reduce((acc, t) => acc + Math.max(1, (state.tree[t] || []).length), 0);
+      let cursor = 0;
+
+      themes.forEach(theme => {
+        const subs = state.tree[theme] || [];
+        const span = (Math.max(1, subs.length) / Math.max(1, totalSubs)) * Math.PI * 2;
+        const midAngle = cursor + span / 2;
+        const tx = cx + Math.cos(midAngle) * rTheme;
+        const ty = cy + Math.sin(midAngle) * rTheme;
+        const color = getThemeColor(theme);
+
+        elements.push(`<line x1="${cx}" y1="${cy}" x2="${tx}" y2="${ty}" stroke="${color}" stroke-width="2.2" stroke-opacity="0.7"/>`);
+
+        subs.forEach((sub, i) => {
+          const a = cursor + ((i + 0.5) / Math.max(1, subs.length)) * span;
+          const sx = cx + Math.cos(a) * rSub;
+          const sy = cy + Math.sin(a) * rSub;
+          elements.push(`<line x1="${tx}" y1="${ty}" x2="${sx}" y2="${sy}" stroke="#334155" stroke-width="1.2"/>`);
+          elements.push(`<g class="g-sub cursor-pointer" data-theme="${escapeHtml(theme)}" data-sub="${escapeHtml(sub)}"><circle cx="${sx}" cy="${sy}" r="5" fill="${color}"/><text x="${sx + (sx >= cx ? 9 : -9)}" y="${sy + 3}" text-anchor="${sx >= cx ? "start" : "end"}" fill="#cbd5e1" font-size="9.5">${escapeHtml(sub.slice(0, 24))}</text></g>`);
+        });
+
+        elements.push(`<g class="g-theme cursor-pointer" data-theme="${escapeHtml(theme)}"><circle cx="${tx}" cy="${ty}" r="22" fill="#111827" stroke="${color}" stroke-width="2.5"/><text x="${tx}" y="${ty + 34}" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">${escapeHtml(theme.slice(0, 18))}</text></g>`);
+        cursor += span;
       });
 
-      // Dessin / Surlignage / Gomme / Undo sur Canvas
-      const dCvs = document.getElementById("draw-canvas");
-      const dCtx = dCvs.getContext("2d");
-      const setColor = (c, elId, eraser = false) => {
-        state.drawColor = c; state.isEraser = eraser;
-        ["draw-yellow", "draw-red", "draw-green", "draw-eraser"].forEach(id => document.getElementById(id)?.classList.remove("ring-white", "ring-2"));
-        document.getElementById(elId)?.classList.add("ring-white", "ring-2");
-      };
-      document.getElementById("draw-yellow").addEventListener("click", () => setColor("rgba(250, 204, 21, 0.45)", "draw-yellow", false));
-      document.getElementById("draw-red").addEventListener("click", () => setColor("rgba(244, 63, 94, 0.65)", "draw-red", false));
-      document.getElementById("draw-green").addEventListener("click", () => setColor("rgba(52, 211, 153, 0.45)", "draw-green", false));
-      document.getElementById("draw-eraser").addEventListener("click", () => setColor("rgba(0,0,0,1)", "draw-eraser", true));
-      document.getElementById("draw-undo").addEventListener("click", () => {
-        if (!state.undoStack.length) return;
-        const prev = state.undoStack.pop();
-        dCtx.putImageData(prev, 0, 0);
-      });
-      document.getElementById("draw-clear").addEventListener("click", () => {
-        if (dCvs.width && dCvs.height) state.undoStack.push(dCtx.getImageData(0, 0, dCvs.width, dCvs.height));
-        dCtx.clearRect(0, 0, dCvs.width, dCvs.height); state.hasDrawn = false;
-      });
-      document.getElementById("draw-save").addEventListener("click", saveEditedPhoto);
+      elements.push(`<circle cx="${cx}" cy="${cy}" r="44" fill="#4f46e5"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">Cours</text>`);
+      stage.innerHTML = `<div class="overflow-auto h-full"><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${elements.join("")}</svg></div>`;
+      bindGraphNodeClicks(stage);
+    }
 
-      const getPos = e => {
-        const rect = dCvs.getBoundingClientRect();
-        const pt = e.touches ? e.touches[0] : e;
-        return { x: ((pt.clientX - rect.left) / rect.width) * dCvs.width, y: ((pt.clientY - rect.top) / rect.height) * dCvs.height };
+    function bindGraphNodeClicks(stage) {
+      stage.querySelectorAll(".g-theme").forEach(el => el.addEventListener("click", () => {
+        state.currentTheme = el.dataset.theme;
+        state.courseLevel = "subthemes";
+        state.nav = "courses";
+        render();
+      }));
+      stage.querySelectorAll(".g-sub").forEach(el => el.addEventListener("click", () => {
+        state.currentTheme = el.dataset.theme;
+        state.currentSubTheme = el.dataset.sub;
+        state.courseLevel = "gallery";
+        state.nav = "courses";
+        render();
+      }));
+    }
+
+    // --- REBUILT CANVAS FORCE / NETWORK GRAPH ("RÉSEAU") ---
+    function buildNetworkGraphData(themes, w, h) {
+      const cx = w / 2;
+      const cy = h / 2;
+      const nodes = [];
+      const links = [];
+      const byId = new Map();
+
+      const addNode = (n) => {
+        nodes.push(n);
+        byId.set(n.id, n);
       };
-      const startDraw = e => {
-        if (!state.drawColor) return;
-        e.preventDefault(); state.isDrawing = true; state.hasDrawn = true;
-        if (dCvs.width && dCvs.height) {
-          state.undoStack.push(dCtx.getImageData(0, 0, dCvs.width, dCvs.height));
-          if (state.undoStack.length > 15) state.undoStack.shift();
+
+      addNode({
+        id: "root",
+        kind: "root",
+        label: "Terminale",
+        x: cx,
+        y: cy,
+        vx: 0,
+        vy: 0,
+        r: 24,
+        mass: 6,
+        color: "#6366f1",
+        pinned: false,
+        photoCount: state.photos.length,
+        subCount: themes.reduce((a, t) => a + (state.tree[t]?.length || 0), 0)
+      });
+
+      const tCount = Math.max(1, themes.length);
+      themes.forEach((theme, ti) => {
+        const tid = `theme:${theme}`;
+        const color = getThemeColor(theme);
+        const angle = (ti / tCount) * Math.PI * 2 - Math.PI / 2;
+        const subs = state.tree[theme] || [];
+        const tPhotos = state.photos.filter(p => p.theme === theme);
+        const tMastered = tPhotos.filter(p => p.status === "mastered").length;
+
+        addNode({
+          id: tid,
+          kind: "theme",
+          theme,
+          label: theme,
+          x: cx + Math.cos(angle) * Math.min(w, h) * 0.22,
+          y: cy + Math.sin(angle) * Math.min(w, h) * 0.22,
+          vx: 0,
+          vy: 0,
+          r: 15,
+          mass: 3.2,
+          color,
+          pinned: false,
+          photoCount: tPhotos.length,
+          masteredCount: tMastered,
+          subCount: subs.length
+        });
+        links.push({ source: "root", target: tid, kind: "root-theme", color });
+
+        const sCount = Math.max(1, subs.length);
+        subs.forEach((sub, si) => {
+          const sid = `sub:${theme}::${sub}`;
+          const spread = ((si / sCount) - 0.5) * 1.1;
+          const sAngle = angle + spread;
+          const sPhotos = tPhotos.filter(p => p.subTheme === sub);
+          const sMastered = sPhotos.filter(p => p.status === "mastered").length;
+
+          addNode({
+            id: sid,
+            kind: "sub",
+            theme,
+            subTheme: sub,
+            label: sub,
+            x: cx + Math.cos(sAngle) * Math.min(w, h) * 0.36,
+            y: cy + Math.sin(sAngle) * Math.min(w, h) * 0.36,
+            vx: 0,
+            vy: 0,
+            r: 8,
+            mass: 1.5,
+            color,
+            pinned: false,
+            photoCount: sPhotos.length,
+            masteredCount: sMastered
+          });
+          links.push({ source: tid, target: sid, kind: "theme-sub", color });
+
+          if (state.graphShowPhotos && sPhotos.length) {
+            sPhotos.slice(0, 4).forEach((photo, pi) => {
+              const pid = `photo:${photo.id}`;
+              const pAngle = sAngle + (pi - 1.5) * 0.25;
+              addNode({
+                id: pid,
+                kind: "photo",
+                theme,
+                subTheme: sub,
+                photoId: photo.id,
+                label: photo.title || `Page ${pi + 1}`,
+                status: photo.status || "review",
+                favorite: !!photo.favorite,
+                x: cx + Math.cos(pAngle) * Math.min(w, h) * 0.44,
+                y: cy + Math.sin(pAngle) * Math.min(w, h) * 0.44,
+                vx: 0,
+                vy: 0,
+                r: 4.8,
+                mass: 0.7,
+                color: photo.favorite ? "#fbbf24" : "#94a3b8",
+                pinned: false
+              });
+              links.push({ source: sid, target: pid, kind: "sub-photo", color });
+            });
+          }
+        });
+      });
+
+      return { nodes, links, byId };
+    }
+
+    function fitNetworkCamera() {
+      const { nodes, width, height } = networkEngine;
+      if (!nodes.length) return;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const n of nodes) {
+        if (n.x - n.r < minX) minX = n.x - n.r;
+        if (n.x + n.r > maxX) maxX = n.x + n.r;
+        if (n.y - n.r < minY) minY = n.y - n.r;
+        if (n.y + n.r > maxY) maxY = n.y + n.r;
+      }
+      const pad = 70;
+      const spanW = Math.max(120, maxX - minX + pad * 2);
+      const spanH = Math.max(120, maxY - minY + pad * 2);
+      const scale = Math.max(0.35, Math.min(1.35, Math.min(width / spanW, height / spanH)));
+      const midX = (minX + maxX) / 2;
+      const midY = (minY + maxY) / 2;
+      networkEngine.camera.scale = scale;
+      networkEngine.camera.x = width / 2 - midX * scale;
+      networkEngine.camera.y = height / 2 - midY * scale;
+    }
+
+    function resizeNetworkCanvas(shouldFit = false) {
+      const stage = document.getElementById("graph-stage");
+      const canvas = networkEngine.canvas;
+      if (!stage || !canvas) return;
+      const rect = stage.getBoundingClientRect();
+      const w = Math.max(320, Math.floor(rect.width || stage.clientWidth || 960));
+      const h = Math.max(420, Math.floor(rect.height || stage.clientHeight || 600));
+      const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+
+      networkEngine.width = w;
+      networkEngine.height = h;
+      networkEngine.dpr = dpr;
+
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+
+      if (networkEngine.ctx) {
+        networkEngine.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      if (shouldFit) fitNetworkCamera();
+    }
+
+    function screenToWorld(sx, sy) {
+      const { camera } = networkEngine;
+      return {
+        x: (sx - camera.x) / camera.scale,
+        y: (sy - camera.y) / camera.scale
+      };
+    }
+
+    function findNodeAt(sx, sy) {
+      const { x, y } = screenToWorld(sx, sy);
+      const hitPad = 5 / Math.max(0.5, networkEngine.camera.scale);
+      for (let i = networkEngine.nodes.length - 1; i >= 0; i--) {
+        const n = networkEngine.nodes[i];
+        const dx = x - n.x;
+        const dy = y - n.y;
+        const rr = n.r + hitPad;
+        if (dx * dx + dy * dy <= rr * rr) return n;
+      }
+      return null;
+    }
+
+    function nodeMatchesQuery(n) {
+      const q = state.searchQuery.trim().toLowerCase();
+      if (!q) return true;
+      return (n.label || "").toLowerCase().includes(q) || (n.theme || "").toLowerCase().includes(q);
+    }
+
+    function renderRebuiltForceNetwork(stage, themes) {
+      stage.innerHTML = `
+        <canvas id="net-canvas" class="block w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+        <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 bg-[#111827]/90 backdrop-blur border border-slate-700/80 rounded-xl p-1.5 shadow-xl">
+          <button id="net-pause" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-200 hover:bg-slate-800">${networkEngine.paused ? "▶ Reprendre" : "⏸ Pause"}</button>
+          <button id="net-fit" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-indigo-300 hover:bg-slate-800">⌖ Centrer</button>
+          <button id="net-reset" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-amber-300 hover:bg-slate-800">↺ Reset</button>
+          <button id="net-photos" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${state.graphShowPhotos ? "bg-indigo-600 text-white" : "text-slate-300 hover:bg-slate-800"}">🖼 Photos</button>
+        </div>
+        <div id="net-tooltip" class="hidden pointer-events-none fixed z-[60] max-w-xs rounded-xl bg-[#111827]/95 border border-slate-700 px-3 py-2 shadow-2xl text-xs"></div>
+      `;
+
+      const canvas = document.getElementById("net-canvas");
+      const tooltip = document.getElementById("net-tooltip");
+      networkEngine.canvas = canvas;
+      networkEngine.ctx = canvas.getContext("2d");
+      networkEngine.tooltip = tooltip;
+
+      resizeNetworkCanvas(false);
+
+      const sig = `${state.graphThemeFilter}|${state.graphShowPhotos}|${themes.join(",")}|${state.photos.length}|${JSON.stringify(state.themeColors)}`;
+      if (networkEngine.signature !== sig || !networkEngine.nodes.length) {
+        const built = buildNetworkGraphData(themes, networkEngine.width, networkEngine.height);
+        networkEngine.nodes = built.nodes;
+        networkEngine.links = built.links;
+        networkEngine.byId = built.byId;
+        networkEngine.signature = sig;
+        fitNetworkCamera();
+      }
+
+      document.getElementById("net-pause")?.addEventListener("click", (e) => {
+        networkEngine.paused = !networkEngine.paused;
+        state.graphPaused = networkEngine.paused;
+        e.currentTarget.textContent = networkEngine.paused ? "▶ Reprendre" : "⏸ Pause";
+      });
+      document.getElementById("net-fit")?.addEventListener("click", () => fitNetworkCamera());
+      document.getElementById("net-reset")?.addEventListener("click", () => {
+        networkEngine.signature = "";
+        renderGraphStage();
+      });
+      document.getElementById("net-photos")?.addEventListener("click", () => {
+        state.graphShowPhotos = !state.graphShowPhotos;
+        networkEngine.signature = "";
+        renderGraphStage();
+      });
+
+      const getCanvasPos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      };
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        const pos = getCanvasPos(e);
+        const hit = findNodeAt(pos.x, pos.y);
+        canvas.setPointerCapture(e.pointerId);
+        if (hit) {
+          networkEngine.dragNode = hit;
+          hit.pinned = true;
+          networkEngine.dragMoved = false;
+        } else {
+          networkEngine.panning = true;
+          networkEngine.panStart = pos;
+          networkEngine.camStart = { ...networkEngine.camera };
         }
-        const pos = getPos(e); dCtx.beginPath(); dCtx.moveTo(pos.x, pos.y);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        const pos = getCanvasPos(e);
+        networkEngine.pointerWorld = screenToWorld(pos.x, pos.y);
+
+        if (networkEngine.dragNode) {
+          const wpos = screenToWorld(pos.x, pos.y);
+          networkEngine.dragNode.x = wpos.x;
+          networkEngine.dragNode.y = wpos.y;
+          networkEngine.dragNode.vx = 0;
+          networkEngine.dragNode.vy = 0;
+          networkEngine.dragMoved = true;
+          tooltip.classList.add("hidden");
+          return;
+        }
+
+        if (networkEngine.panning) {
+          networkEngine.camera.x = networkEngine.camStart.x + (pos.x - networkEngine.panStart.x);
+          networkEngine.camera.y = networkEngine.camStart.y + (pos.y - networkEngine.panStart.y);
+          tooltip.classList.add("hidden");
+          return;
+        }
+
+        const hit = findNodeAt(pos.x, pos.y);
+        networkEngine.hoverNode = hit;
+        canvas.style.cursor = hit ? "pointer" : "grab";
+
+        if (hit) {
+          const badge = hit.kind === "root" ? "Tronc commun" : hit.kind === "theme" ? "Matière" : hit.kind === "sub" ? "Chapitre" : "Photo";
+          const statsLine = hit.kind === "theme" || hit.kind === "sub"
+            ? `<p class="text-[11px] text-slate-400 mt-0.5">${hit.photoCount || 0} photo(s) • ${hit.masteredCount || 0} maîtrisée(s)</p>`
+            : hit.kind === "root"
+              ? `<p class="text-[11px] text-slate-400 mt-0.5">${hit.subCount || 0} chapitres • ${hit.photoCount || 0} photo(s)</p>`
+              : `<p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(hit.subTheme || "")}</p>`;
+          tooltip.innerHTML = `<p class="text-[10px] uppercase tracking-wider font-bold text-indigo-400">${badge}</p><p class="font-semibold text-white truncate">${escapeHtml(hit.label)}</p>${statsLine}`;
+          tooltip.style.left = `${Math.min(window.innerWidth - 260, e.clientX + 14)}px`;
+          tooltip.style.top = `${Math.min(window.innerHeight - 100, e.clientY + 14)}px`;
+          tooltip.classList.remove("hidden");
+        } else {
+          tooltip.classList.add("hidden");
+        }
+      });
+
+      const releasePointer = (e) => {
+        const pos = getCanvasPos(e);
+        const dragged = networkEngine.dragNode;
+        if (dragged) {
+          dragged.pinned = false;
+          if (!networkEngine.dragMoved) {
+            handleNetworkNodeClick(dragged);
+          }
+          networkEngine.dragNode = null;
+        }
+        networkEngine.panning = false;
+        if (canvas.hasPointerCapture?.(e.pointerId)) {
+          try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+        const hit = findNodeAt(pos.x, pos.y);
+        canvas.style.cursor = hit ? "pointer" : "grab";
       };
-      const moveDraw = e => {
-        if (!state.isDrawing || !state.drawColor) return;
+
+      canvas.addEventListener("pointerup", releasePointer);
+      canvas.addEventListener("pointercancel", releasePointer);
+
+      canvas.addEventListener("wheel", (e) => {
         e.preventDefault();
-        const pos = getPos(e);
-        dCtx.globalCompositeOperation = state.isEraser ? "destination-out" : "source-over";
-        dCtx.strokeStyle = state.drawColor;
-        dCtx.lineWidth = state.isEraser ? 24 : 16; dCtx.lineCap = "round"; dCtx.lineJoin = "round";
-        dCtx.lineTo(pos.x, pos.y); dCtx.stroke();
-      };
-      const endDraw = () => { state.isDrawing = false; dCtx.globalCompositeOperation = "source-over"; };
-      dCvs.addEventListener("mousedown", startDraw); dCvs.addEventListener("mousemove", moveDraw); window.addEventListener("mouseup", endDraw);
-      dCvs.addEventListener("touchstart", startDraw, { passive: false }); dCvs.addEventListener("touchmove", moveDraw, { passive: false }); window.addEventListener("touchend", endDraw);
-
-      // Gestes tactiles sur la visionneuse (Swipe + Pinch-to-zoom + Double-tap)
-      const lbStage = document.getElementById("lb-stage");
-      let touchStartX = 0, touchStartDist = 0, startZoom = 1, lastTap = 0;
-      const getDist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-
-      lbStage.addEventListener("touchstart", e => {
-        if (!document.getElementById("lb-edit-bar").classList.contains("hidden")) return;
-        if (e.touches.length === 1) {
-          touchStartX = e.touches[0].clientX;
-          const now = Date.now();
-          if (now - lastTap < 280) { state.lbZoom = state.lbZoom > 1.2 ? 1 : 2.2; applyZoom(); }
-          lastTap = now;
-        } else if (e.touches.length === 2) {
-          touchStartDist = getDist(e.touches); startZoom = state.lbZoom;
-        }
-      }, { passive: true });
-
-      lbStage.addEventListener("touchmove", e => {
-        if (!document.getElementById("lb-edit-bar").classList.contains("hidden")) return;
-        if (e.touches.length === 2 && touchStartDist > 0) {
-          e.preventDefault();
-          const d = getDist(e.touches);
-          state.lbZoom = Math.min(4, Math.max(1, startZoom * (d / touchStartDist)));
-          applyZoom();
-        }
+        const pos = getCanvasPos(e);
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        const oldScale = networkEngine.camera.scale;
+        const nextScale = Math.max(0.25, Math.min(2.8, oldScale * factor));
+        networkEngine.camera.x = pos.x - (pos.x - networkEngine.camera.x) * (nextScale / oldScale);
+        networkEngine.camera.y = pos.y - (pos.y - networkEngine.camera.y) * (nextScale / oldScale);
+        networkEngine.camera.scale = nextScale;
       }, { passive: false });
 
-      lbStage.addEventListener("touchend", e => {
-        if (!document.getElementById("lb-edit-bar").classList.contains("hidden")) return;
-        if (e.changedTouches.length === 1 && state.lbZoom <= 1.05) {
-          const dx = e.changedTouches[0].clientX - touchStartX;
-          if (dx > 60 && state.lbIndex > 0) { state.lbIndex--; updateLightbox(); }
-          else if (dx < -60 && state.lbIndex < state.lbList.length - 1) { state.lbIndex++; updateLightbox(); }
+      function handleNetworkNodeClick(n) {
+        if (n.kind === "theme") {
+          state.currentTheme = n.theme;
+          state.courseLevel = "subthemes";
+          state.nav = "courses";
+          render();
+        } else if (n.kind === "sub") {
+          state.currentTheme = n.theme;
+          state.currentSubTheme = n.subTheme;
+          state.courseLevel = "gallery";
+          state.nav = "courses";
+          render();
+        } else if (n.kind === "photo") {
+          const p = state.photos.find(x => x.id === n.photoId);
+          if (!p) return;
+          const list = state.photos.filter(x => x.theme === p.theme && x.subTheme === p.subTheme);
+          openLightbox(list, Math.max(0, list.findIndex(x => x.id === p.id)));
         }
-      }, { passive: true });
-      // ... existing code ...
-      // Clavier PC (←, →, Espace diaporama, R rotation, Échap)
-      window.addEventListener("keydown", e => {
-        if (document.getElementById("lightbox").classList.contains("hidden")) return;
-        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
-        if (e.key === "Escape") closeLightbox();
-        else if (e.key === "ArrowLeft" && state.lbIndex > 0) { state.lbIndex--; state.lbZoom = 1; updateLightbox(); }
-        else if (e.key === "ArrowRight" && state.lbIndex < state.lbList.length - 1) { state.lbIndex++; state.lbZoom = 1; updateLightbox(); }
-        else if (e.key === " ") { e.preventDefault(); toggleSlideshow(); }
-        else if (e.key.toLowerCase() === "r") rotateCurrentPhoto(90);
+      }
+
+      const stepPhysics = () => {
+        const { nodes, links, byId, width, height } = networkEngine;
+        if (!nodes.length) return;
+        const cx = width / 2;
+        const cy = height / 2;
+
+        // Repulsion + soft collision separation
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i];
+          for (let j = i + 1; j < nodes.length; j++) {
+            const b = nodes[j];
+            let dx = b.x - a.x;
+            let dy = b.y - a.y;
+            let dist = Math.hypot(dx, dy) || 0.01;
+            const nx = dx / dist;
+            const ny = dy / dist;
+
+            const repStrength = (a.kind === "photo" || b.kind === "photo") ? 950 : 2800;
+            const force = repStrength / (dist * dist + 140);
+            if (!a.pinned) { a.vx -= nx * force / a.mass; a.vy -= ny * force / a.mass; }
+            if (!b.pinned) { b.vx += nx * force / b.mass; b.vy += ny * force / b.mass; }
+
+            const minDist = a.r + b.r + 18;
+            if (dist < minDist) {
+              const overlap = (minDist - dist) * 0.45;
+              if (!a.pinned) { a.x -= nx * overlap; a.y -= ny * overlap; }
+              if (!b.pinned) { b.x += nx * overlap; b.y += ny * overlap; }
+            }
+          }
+        }
+
+        // Link springs
+        for (const l of links) {
+          const a = byId.get(l.source);
+          const b = byId.get(l.target);
+          if (!a || !b) continue;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy) || 0.01;
+          const ideal = l.kind === "root-theme" ? 190 : l.kind === "theme-sub" ? 95 : 46;
+          const k = l.kind === "root-theme" ? 0.018 : 0.032;
+          const pull = (dist - ideal) * k;
+          const fx = (dx / dist) * pull;
+          const fy = (dy / dist) * pull;
+          if (!a.pinned) { a.vx += fx / a.mass; a.vy += fy / a.mass; }
+          if (!b.pinned) { b.vx -= fx / b.mass; b.vy -= fy / b.mass; }
+        }
+
+        // Center gravity + damping
+        for (const n of nodes) {
+          if (n.pinned) continue;
+          n.vx += (cx - n.x) * 0.0014;
+          n.vy += (cy - n.y) * 0.0014;
+          n.vx *= 0.84;
+          n.vy *= 0.84;
+          n.x += n.vx;
+          n.y += n.vy;
+        }
+      };
+
+      const drawFrame = () => {
+        const { ctx, width, height, dpr, nodes, links, byId, camera, hoverNode } = networkEngine;
+        if (!ctx) return;
+
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+        ctx.translate(camera.x, camera.y);
+        ctx.scale(camera.scale, camera.scale);
+
+        const hoverId = hoverNode?.id || null;
+        const hasSearch = !!state.searchQuery.trim();
+
+        // Links
+        for (const l of links) {
+          const a = byId.get(l.source);
+          const b = byId.get(l.target);
+          if (!a || !b) continue;
+          const isHot = hoverId && (a.id === hoverId || b.id === hoverId);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = isHot ? l.color : "#334155";
+          ctx.globalAlpha = hoverId ? (isHot ? 0.95 : 0.16) : (l.kind === "root-theme" ? 0.65 : 0.42);
+          ctx.lineWidth = isHot ? 2.6 : (l.kind === "root-theme" ? 2 : 1.2);
+          ctx.stroke();
+        }
+
+        // Nodes
+        for (const n of nodes) {
+          const isHot = hoverId === n.id || (hoverId && links.some(l => (l.source === hoverId && l.target === n.id) || (l.target === hoverId && l.source === n.id)));
+          const match = nodeMatchesQuery(n);
+          ctx.globalAlpha = hasSearch && !match ? 0.2 : (hoverId && !isHot ? 0.35 : 1);
+
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+          ctx.fillStyle = n.kind === "sub" ? "#0f172a" : n.color;
+          ctx.fill();
+          ctx.lineWidth = isHot ? 3 : 1.8;
+          ctx.strokeStyle = isHot ? "#ffffff" : n.color;
+          ctx.stroke();
+
+          if (n.kind === "root" || n.kind === "theme" || camera.scale >= 0.72 || isHot) {
+            ctx.font = n.kind === "root" ? "700 12px Inter, sans-serif" : n.kind === "theme" ? "600 11px Inter, sans-serif" : "500 10px Inter, sans-serif";
+            ctx.fillStyle = isHot ? "#ffffff" : "#cbd5e1";
+            const label = n.kind === "sub" && n.label.length > 26 ? `${n.label.slice(0, 25)}…` : n.label;
+            ctx.fillText(label, n.x + n.r + 6, n.y + 3.5);
+          }
+        }
+        ctx.restore();
+      };
+
+      const loop = () => {
+        if (!networkEngine.paused) stepPhysics();
+        drawFrame();
+        networkEngine.rafId = requestAnimationFrame(loop);
+      };
+      loop();
+    }
+
+    // --- VUE STATS & RÉGLAGES ---
+    function renderStatsView(main) {
+      const approxBytes = state.photos.reduce((acc, p) => acc + (p.dataUrl?.length || 0) * 0.75, 0);
+      const mb = (approxBytes / (1024 * 1024)).toFixed(2);
+      const themes = Object.keys(state.tree);
+      const mastered = state.photos.filter(p => p.status === "mastered").length;
+      const favs = state.photos.filter(p => p.favorite).length;
+
+      main.innerHTML = `
+        <div class="space-y-6 animate-fade">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4"><p class="text-xs text-slate-400">Photos</p><p class="text-2xl font-extrabold text-white mt-1">${state.photos.length}</p></div>
+            <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4"><p class="text-xs text-slate-400">Maîtrisées</p><p class="text-2xl font-extrabold text-emerald-400 mt-1">${mastered}</p></div>
+            <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4"><p class="text-xs text-slate-400">Favoris</p><p class="text-2xl font-extrabold text-amber-300 mt-1">${favs}</p></div>
+            <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4"><p class="text-xs text-slate-400">Stockage estimé</p><p class="text-2xl font-extrabold text-indigo-300 mt-1">${mb} Mo</p></div>
+          </div>
+
+          <div class="rounded-2xl bg-[#111827] border border-slate-800 p-5 space-y-4">
+            <h3 class="text-sm font-bold text-white">Réglages de compression JPEG</h3>
+            <div class="flex items-center gap-4">
+              <input id="setting-quality" type="range" min="0.4" max="0.95" step="0.05" value="${state.settings.quality}" class="flex-1 accent-indigo-500">
+              <span id="setting-quality-val" class="text-xs font-bold text-indigo-300 w-12 text-right">${Math.round(state.settings.quality * 100)}%</span>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-[#111827] border border-slate-800 p-5 space-y-3">
+            <h3 class="text-sm font-bold text-white">Progression par matière</h3>
+            ${themes.map(t => {
+              const list = state.photos.filter(p => p.theme === t);
+              const done = list.filter(p => p.status === "mastered").length;
+              const pct = list.length ? Math.round((done / list.length) * 100) : 0;
+              return `
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs"><span class="text-slate-200 font-medium">${escapeHtml(t)}</span><span class="text-slate-400">${done}/${list.length} (${pct}%)</span></div>
+                  <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full" style="width:${pct}%;background:${getThemeColor(t)}"></div></div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+
+      document.getElementById("setting-quality")?.addEventListener("input", async (e) => {
+        state.settings.quality = Number(e.target.value);
+        document.getElementById("setting-quality-val").textContent = `${Math.round(state.settings.quality * 100)}%`;
+        await idbPut("meta", { key: "settings", value: state.settings });
       });
+    }
+
+    // --- LIGHTBOX & ÉDITEUR ---
+    function openLightbox(list, index = 0) {
+      stopSlideshow();
+      state.lbList = list;
+      state.lbIndex = Math.max(0, Math.min(index, list.length - 1));
+      document.getElementById("lightbox").classList.remove("hidden");
+      loadLightboxPhoto();
+    }
+
+    function closeLightbox() {
+      stopSlideshow();
+      document.getElementById("lightbox").classList.add("hidden");
+    }
+
+    function loadLightboxPhoto() {
+      const p = state.lbList[state.lbIndex];
+      if (!p) return;
+      state.lbZoom = 1;
+      state.lbRotation = p.rotation || 0;
+      state.lbFilter = p.filter || "normal";
+      state.drawMode = null;
+      state.drawHistory = [];
+
+      const img = document.getElementById("lb-img");
+      img.src = p.dataUrl;
+      img.onload = () => setupDrawCanvas();
+
+      document.getElementById("lb-filter").value = state.lbFilter;
+      document.getElementById("lb-edit-title").value = p.title || "";
+      document.getElementById("lb-edit-status").value = p.status || "review";
+      document.getElementById("lb-edit-tags").value = (p.tags || []).join(", ");
+      document.getElementById("lb-edit-notes").value = p.notes || "";
+      updateLightboxMeta();
+      applyLightboxTransform();
+    }
+
+    function updateLightboxMeta() {
+      const p = state.lbList[state.lbIndex];
+      if (!p) return;
+      document.getElementById("lb-title").textContent = p.title || `Page ${state.lbIndex + 1}`;
+      document.getElementById("lb-meta").textContent = `${p.theme} • ${p.subTheme} (${state.lbIndex + 1}/${state.lbList.length})`;
+      const favBtn = document.getElementById("lb-fav");
+      favBtn.className = `px-3 py-1.5 rounded-xl text-xs font-semibold ${p.favorite ? "bg-amber-500 text-slate-950" : "bg-slate-800 hover:bg-slate-700 text-amber-300"}`;
+      favBtn.textContent = p.favorite ? "★ Favori" : "☆ Favori";
+    }
+
+    function applyLightboxTransform() {
+      const img = document.getElementById("lb-img");
+      img.className = `max-h-[74vh] max-w-full rounded-xl shadow-2xl block pointer-events-none ${state.lbFilter === "bw" ? "scan-bw" : state.lbFilter === "contrast" ? "scan-contrast" : "scan-normal"}`;
+      document.getElementById("lb-canvas-wrap").style.transform = `scale(${state.lbZoom}) rotate(${state.lbRotation}deg)`;
+      document.getElementById("lb-zoom-label").textContent = `${Math.round(state.lbZoom * 100)}%`;
+    }
+
+    function setupDrawCanvas() {
+      const img = document.getElementById("lb-img");
+      const canvas = document.getElementById("lb-draw-canvas");
+      canvas.width = img.clientWidth || 800;
+      canvas.height = img.clientHeight || 600;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.classList.add("hidden");
+      state.drawHistory = [];
+    }
+
+    function toggleSlideshow() {
+      if (state.lbTimer) return stopSlideshow();
+      state.lbTimer = setInterval(() => {
+        if (state.lbIndex < state.lbList.length - 1) state.lbIndex++;
+        else state.lbIndex = 0;
+        loadLightboxPhoto();
+      }, 2800);
+      document.getElementById("lb-slideshow").textContent = "⏸ Pause";
+      showToast("Diaporama activé");
+    }
+
+    function stopSlideshow() {
+      clearInterval(state.lbTimer);
+      state.lbTimer = null;
+      const btn = document.getElementById("lb-slideshow");
+      if (btn) btn.textContent = "▶ Diapo";
+    }
+
+    // --- EXPORT / IMPORT / PDF ---
+    function exportJSON() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        tree: state.tree,
+        themeColors: state.themeColors,
+        favorites: state.favorites,
+        settings: state.settings,
+        photos: state.photos
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `courssnap-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Export JSON téléchargé");
+    }
+
+    async function importJSON(file) {
+      try {
+        const data = JSON.parse(await file.text());
+        if (data.tree && typeof data.tree === "object") {
+          state.tree = data.tree;
+          await idbPut("meta", { key: "tree", value: state.tree });
+        }
+        if (data.themeColors && typeof data.themeColors === "object") {
+          state.themeColors = { ...state.themeColors, ...data.themeColors };
+          await persistThemeColors();
+        }
+        if (data.favorites) {
+          state.favorites = {
+            themes: Array.isArray(data.favorites.themes) ? data.favorites.themes : [],
+            subThemes: Array.isArray(data.favorites.subThemes) ? data.favorites.subThemes : []
+          };
+          await persistFavorites();
+        }
+        if (Array.isArray(data.photos)) {
+          for (const p of data.photos) {
+            if (p?.id && p?.dataUrl) {
+              await idbPut("photos", p);
+              const idx = state.photos.findIndex(x => x.id === p.id);
+              if (idx >= 0) state.photos[idx] = p; else state.photos.push(p);
+            }
+          }
+        }
+        render();
+        showToast("Import JSON réussi");
+      } catch (err) {
+        console.error(err);
+        showToast("Fichier JSON invalide");
+      }
+    }
+
+    function exportPDF() {
+      const list = state.courseLevel === "gallery"
+        ? state.photos.filter(p => p.theme === state.currentTheme && p.subTheme === state.currentSubTheme)
+        : state.photos;
+      if (!list.length) return showToast("Aucune photo à imprimer");
+      const area = document.getElementById("print-area");
+      area.innerHTML = list.map((p, i) => `
+        <div class="print-page">
+          <h3>${escapeHtml(p.theme)} — ${escapeHtml(p.subTheme)}</h3>
+          <p><strong>${escapeHtml(p.title || `Page ${i + 1}`)}</strong></p>
+          <img src="${p.dataUrl}" alt="">
+          ${p.notes ? `<p>${escapeHtml(p.notes)}</p>` : ""}
+        </div>
+      `).join("");
+      window.print();
+    }
+
+    // --- ÉVÉNEMENTS GLOBAUX ---
+    function bindEvents() {
+      document.getElementById("btn-logo-home")?.addEventListener("click", () => { state.nav = "courses"; state.courseLevel = "themes"; render(); });
+      document.querySelectorAll(".nav-tab").forEach(btn => btn.addEventListener("click", () => { state.nav = btn.dataset.nav; render(); }));
+      document.querySelectorAll(".filter-chip").forEach(chip => chip.addEventListener("click", () => {
+        state.statusFilter = chip.dataset.filter;
+        state.nav = "courses";
+        render();
+      }));
+
+      document.getElementById("search-input")?.addEventListener("input", (e) => {
+        state.searchQuery = e.target.value.trim();
+        if (state.nav !== "graph") {
+          state.nav = "courses";
+          render();
+        }
+      });
+
+      document.getElementById("btn-upload")?.addEventListener("click", () => document.getElementById("file-upload-input").click());
+      document.getElementById("btn-camera")?.addEventListener("click", () => document.getElementById("camera-input").click());
+      document.getElementById("file-upload-input")?.addEventListener("change", (e) => { handleIncomingFiles(e.target.files); e.target.value = ""; });
+      document.getElementById("camera-input")?.addEventListener("change", (e) => { handleIncomingFiles(e.target.files); e.target.value = ""; });
+
+      // Drag & drop
+      let dragCounter = 0;
+      window.addEventListener("dragenter", (e) => {
+        if (!e.dataTransfer?.types?.includes("Files")) return;
+        dragCounter++;
+        document.getElementById("drop-target-label").textContent = state.currentSubTheme ? `Classement dans : ${state.currentSubTheme}` : "Classement automatique";
+        document.getElementById("drop-overlay").classList.add("active");
+      });
+      window.addEventListener("dragleave", () => {
+        dragCounter = Math.max(0, dragCounter - 1);
+        if (dragCounter === 0) document.getElementById("drop-overlay").classList.remove("active");
+      });
+      window.addEventListener("dragover", (e) => e.preventDefault());
+      window.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        document.getElementById("drop-overlay").classList.remove("active");
+        handleIncomingFiles(e.dataTransfer.files);
+      });
+
+      // Export / Import / PDF
+      document.getElementById("btn-export-json")?.addEventListener("click", exportJSON);
+      document.getElementById("btn-import-json")?.addEventListener("click", () => document.getElementById("import-json-input").click());
+      document.getElementById("import-json-input")?.addEventListener("change", (e) => { if (e.target.files[0]) importJSON(e.target.files[0]); e.target.value = ""; });
+      document.getElementById("btn-print-pdf")?.addEventListener("click", exportPDF);
+
+      // Modal & Context menu & Toast undo
+      document.getElementById("modal-close")?.addEventListener("click", closeModal);
+      document.getElementById("modal-overlay")?.addEventListener("click", (e) => { if (e.target.id === "modal-overlay") closeModal(); });
+      document.getElementById("ctx-fav")?.addEventListener("click", () => { state.contextMenu?.onFav?.(); closeContextMenu(); });
+      document.getElementById("ctx-rename")?.addEventListener("click", () => { state.contextMenu?.onRename?.(); closeContextMenu(); });
+      document.getElementById("ctx-copy")?.addEventListener("click", () => { state.contextMenu?.onCopy?.(); closeContextMenu(); });
+      document.getElementById("ctx-delete")?.addEventListener("click", () => { state.contextMenu?.onDelete?.(); closeContextMenu(); });
+      document.addEventListener("click", (e) => { if (!e.target.closest("#context-menu")) closeContextMenu(); });
+      document.getElementById("toast-undo")?.addEventListener("click", async () => {
+        const fn = state.undoBuffer;
+        state.undoBuffer = null;
+        document.getElementById("toast").classList.add("hidden");
+        if (typeof fn === "function") await fn();
+      });
+
+      // Batch actions
+      document.getElementById("batch-cancel")?.addEventListener("click", () => { state.selectMode = false; state.selectedIds.clear(); render(); });
+      document.getElementById("batch-fav")?.addEventListener("click", async () => {
+        for (const id of state.selectedIds) {
+          const p = state.photos.find(x => x.id === id);
+          if (p) { p.favorite = true; await idbPut("photos", p); }
+        }
+        state.selectMode = false; state.selectedIds.clear(); render(); showToast("Ajoutées aux favoris");
+      });
+      document.getElementById("batch-delete")?.addEventListener("click", async () => {
+        const ids = [...state.selectedIds];
+        const backups = state.photos.filter(p => ids.includes(p.id)).map(p => cloneSafe(p));
+        for (const id of ids) await idbDelete("photos", id);
+        state.photos = state.photos.filter(p => !ids.includes(p.id));
+        state.selectMode = false; state.selectedIds.clear(); render();
+        showToast(`${backups.length} photo(s) supprimée(s)`, 5500, async () => {
+          for (const b of backups) { await idbPut("photos", b); state.photos.push(b); }
+          render(); showToast("Photos restaurées");
+        });
+      });
+      document.getElementById("batch-move")?.addEventListener("click", () => {
+        const themes = Object.keys(state.tree);
+        const defTheme = state.currentTheme || themes[0];
+        openModal({
+          title: "Déplacer la sélection",
+          bodyHtml: `
+            <select id="mv-theme" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white mb-2">
+              ${themes.map(t => `<option value="${escapeHtml(t)}" ${t === defTheme ? "selected" : ""}>${escapeHtml(t)}</option>`).join("")}
+            </select>
+            <select id="mv-sub" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+              ${(state.tree[defTheme] || []).map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("")}
+            </select>
+          `,
+          actions: [
+            { label: "Annuler", onClick: closeModal },
+            {
+              label: "Déplacer", className: "px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold",
+              onClick: async () => {
+                const nt = document.getElementById("mv-theme").value;
+                const ns = document.getElementById("mv-sub").value;
+                for (const id of state.selectedIds) {
+                  const p = state.photos.find(x => x.id === id);
+                  if (p) { p.theme = nt; p.subTheme = ns; await idbPut("photos", p); }
+                }
+                state.selectMode = false; state.selectedIds.clear(); closeModal(); render(); showToast("Photos déplacées");
+              }
+            }
+          ]
+        });
+        document.getElementById("mv-theme")?.addEventListener("change", (e) => {
+          document.getElementById("mv-sub").innerHTML = (state.tree[e.target.value] || []).map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+        });
+      });
+
+      // Lightbox
+      document.getElementById("lb-close")?.addEventListener("click", closeLightbox);
+      document.getElementById("lb-fav")?.addEventListener("click", () => { const p = state.lbList[state.lbIndex]; if (p) togglePhotoFavorite(p.id); });
+      document.getElementById("lb-zoom-in")?.addEventListener("click", () => { state.lbZoom = Math.min(3.5, +(state.lbZoom + 0.25).toFixed(2)); applyLightboxTransform(); });
+      document.getElementById("lb-zoom-out")?.addEventListener("click", () => { state.lbZoom = Math.max(0.5, +(state.lbZoom - 0.25).toFixed(2)); applyLightboxTransform(); });
+      document.getElementById("lb-rot-left")?.addEventListener("click", () => { state.lbRotation = (state.lbRotation - 90) % 360; applyLightboxTransform(); });
+      document.getElementById("lb-rot-right")?.addEventListener("click", () => { state.lbRotation = (state.lbRotation + 90) % 360; applyLightboxTransform(); });
+      document.getElementById("lb-filter")?.addEventListener("change", (e) => { state.lbFilter = e.target.value; applyLightboxTransform(); });
+      document.getElementById("lb-slideshow")?.addEventListener("click", toggleSlideshow);
+      document.getElementById("lb-prev")?.addEventListener("click", () => { if (state.lbIndex > 0) { state.lbIndex--; loadLightboxPhoto(); } });
+      document.getElementById("lb-next")?.addEventListener("click", () => { if (state.lbIndex < state.lbList.length - 1) { state.lbIndex++; loadLightboxPhoto(); } });
+      document.getElementById("lb-stage")?.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        state.lbZoom = Math.max(0.5, Math.min(3.5, +(state.lbZoom + (e.deltaY < 0 ? 0.15 : -0.15)).toFixed(2)));
+        applyLightboxTransform();
+      }, { passive: false });
+
+      // Draw tools
+      const canvas = document.getElementById("lb-draw-canvas");
+      const ctx = canvas.getContext("2d");
+      document.querySelectorAll(".draw-tool").forEach(btn => btn.addEventListener("click", () => {
+        const mode = btn.dataset.draw;
+        if (mode === "none") {
+          state.drawMode = null;
+          canvas.classList.add("hidden");
+        } else if (mode === "eraser") {
+          state.drawMode = "eraser";
+          canvas.classList.remove("hidden");
+        } else {
+          state.drawMode = "color";
+          state.drawColor = mode;
+          canvas.classList.remove("hidden");
+        }
+      }));
+      canvas.addEventListener("pointerdown", (e) => {
+        if (!state.drawMode) return;
+        state.drawHistory.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+        state.isDrawing = true;
+        const r = canvas.getBoundingClientRect();
+        ctx.beginPath();
+        ctx.moveTo(e.clientX - r.left, e.clientY - r.top);
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        if (!state.isDrawing || !state.drawMode) return;
+        const r = canvas.getBoundingClientRect();
+        if (state.drawMode === "eraser") {
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = 24;
+        } else {
+          ctx.globalCompositeOperation = "source-over";
+          ctx.strokeStyle = state.drawColor;
+          ctx.globalAlpha = 0.42;
+          ctx.lineWidth = 14;
+        }
+        ctx.lineCap = "round";
+        ctx.lineTo(e.clientX - r.left, e.clientY - r.top);
+        ctx.stroke();
+      });
+      const endDraw = () => {
+        state.isDrawing = false;
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+      };
+      canvas.addEventListener("pointerup", endDraw);
+      canvas.addEventListener("pointerleave", endDraw);
+
+      document.getElementById("lb-draw-undo")?.addEventListener("click", () => {
+        const prev = state.drawHistory.pop();
+        if (prev) ctx.putImageData(prev, 0, 0);
+      });
+      document.getElementById("lb-draw-clear")?.addEventListener("click", () => ctx.clearRect(0, 0, canvas.width, canvas.height));
+
+      document.getElementById("lb-save-edit")?.addEventListener("click", async () => {
+        const p = state.lbList[state.lbIndex];
+        if (!p) return;
+        const baseImg = new Image();
+        baseImg.onload = async () => {
+          const out = document.createElement("canvas");
+          const rot = ((state.lbRotation % 360) + 360) % 360;
+          const swap = rot === 90 || rot === 270;
+          out.width = swap ? baseImg.height : baseImg.width;
+          out.height = swap ? baseImg.width : baseImg.height;
+          const octx = out.getContext("2d");
+          octx.translate(out.width / 2, out.height / 2);
+          octx.rotate((rot * Math.PI) / 180);
+          if (state.lbFilter === "bw") octx.filter = "grayscale(1) contrast(1.55) brightness(1.08)";
+          else if (state.lbFilter === "contrast") octx.filter = "contrast(1.28) brightness(1.05) saturate(1.1)";
+          octx.drawImage(baseImg, -baseImg.width / 2, -baseImg.height / 2);
+          octx.filter = "none";
+          if (!canvas.classList.contains("hidden")) {
+            octx.drawImage(canvas, -baseImg.width / 2, -baseImg.height / 2, baseImg.width, baseImg.height);
+          }
+          p.dataUrl = out.toDataURL("image/jpeg", state.settings.quality || 0.82);
+          p.rotation = 0;
+          p.filter = state.lbFilter;
+          await idbPut("photos", p);
+          loadLightboxPhoto();
+          render();
+          showToast("Retouche et annotations enregistrées");
+        };
+        baseImg.src = p.dataUrl;
+      });
+
+      document.getElementById("lb-save-meta")?.addEventListener("click", async () => {
+        const p = state.lbList[state.lbIndex];
+        if (!p) return;
+        p.title = document.getElementById("lb-edit-title").value.trim();
+        p.status = document.getElementById("lb-edit-status").value;
+        p.tags = document.getElementById("lb-edit-tags").value.split(",").map(s => s.trim()).filter(Boolean);
+        p.notes = document.getElementById("lb-edit-notes").value.trim();
+        await idbPut("photos", p);
+        updateLightboxMeta();
+        render();
+        showToast("Infos sauvegardées");
+      });
+
+      document.getElementById("lb-delete-photo")?.addEventListener("click", async () => {
+        const p = state.lbList[state.lbIndex];
+        if (!p) return;
+        closeLightbox();
+        await deletePhotoWithUndo(p);
+      });
+
+      window.addEventListener("keydown", (e) => {
+        const lbOpen = !document.getElementById("lightbox").classList.contains("hidden");
+        const modalOpen = !document.getElementById("modal-overlay").classList.contains("hidden");
+        if (e.key === "Escape") {
+          closeContextMenu();
+          if (modalOpen) closeModal();
+          else if (lbOpen) closeLightbox();
+          return;
+        }
+        if (!lbOpen || modalOpen) return;
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+        if (e.key.toLowerCase() === "f") { const p = state.lbList[state.lbIndex]; if (p) togglePhotoFavorite(p.id); }
+        else if (e.key === "ArrowLeft" && state.lbIndex > 0) { state.lbIndex--; loadLightboxPhoto(); }
+        else if (e.key === "ArrowRight" && state.lbIndex < state.lbList.length - 1) { state.lbIndex++; loadLightboxPhoto(); }
+      });
+
+      if ("ResizeObserver" in window) {
+        let resizeTimer = null;
+        const ro = new ResizeObserver(() => {
+          if (state.nav !== "graph") return;
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            if (state.graphMode === "force" && networkEngine.canvas) {
+              resizeNetworkCanvas(false);
+            } else {
+              renderGraphStage();
+            }
+          }, 120);
+        });
+        ro.observe(document.getElementById("app-main"));
+      }
+    }
+
+    // --- INIT ---
+    async function init() {
+      try {
+        await openDB();
+        const savedTree = await idbGet("meta", "tree");
+        state.tree = savedTree?.value && Object.keys(savedTree.value).length ? savedTree.value : cloneSafe(DEFAULT_TREE);
+        if (!savedTree?.value) await idbPut("meta", { key: "tree", value: state.tree });
+
+        const savedColors = await idbGet("meta", "colors");
+        const seededColors = {};
+        Object.keys(state.tree).forEach((theme, idx) => {
+          seededColors[theme] = savedColors?.value?.[theme] || THEME_COLORS[idx % THEME_COLORS.length];
+        });
+        state.themeColors = seededColors;
+        if (!savedColors?.value) await persistThemeColors();
+
+        const savedFavs = await idbGet("meta", "favorites");
+        if (savedFavs?.value) {
+          state.favorites = {
+            themes: Array.isArray(savedFavs.value.themes) ? savedFavs.value.themes : [],
+            subThemes: Array.isArray(savedFavs.value.subThemes) ? savedFavs.value.subThemes : []
+          };
+        }
+
+        const savedSettings = await idbGet("meta", "settings");
+        if (savedSettings?.value && typeof savedSettings.value.quality === "number") {
+          state.settings = { ...state.settings, ...savedSettings.value };
+        }
+
+        const allPhotos = await idbGetAll("photos");
+        state.photos = Array.isArray(allPhotos) ? allPhotos : [];
+      } catch (err) {
+        console.error("Init fallback:", err);
+        state.tree = cloneSafe(DEFAULT_TREE);
+        state.themeColors = {};
+        Object.keys(state.tree).forEach((t, i) => { state.themeColors[t] = THEME_COLORS[i % THEME_COLORS.length]; });
+        state.photos = [];
+      }
+
+      bindEvents();
+      render();
     }
 
     window.addEventListener("DOMContentLoaded", init);
