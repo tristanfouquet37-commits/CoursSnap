@@ -2,7 +2,7 @@
 <html lang="fr" class="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0f17">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,77 +13,100 @@
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] }
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'] }
         }
       }
     };
   </script>
   <style>
     :root {
+      --bg-app: #0b0f17;
+      --bg-surface: #111827;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --accent: #6366f1;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
+
     html, body {
       min-height: 100%;
+      background: var(--bg-app);
+      color: #f1f5f9;
       overflow-x: hidden;
+      touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
     }
+
+    /* Empêche le zoom auto d'iOS lors du focus sur les champs */
+    @media (max-width: 767px) {
+      input, textarea, select {
+        font-size: 16px !important;
+      }
+    }
+
     .safe-top { padding-top: var(--safe-top); }
     .safe-bottom { padding-bottom: var(--safe-bottom); }
+
     .ios-glass {
-      background: rgba(11, 15, 23, 0.82);
+      background: rgba(11, 15, 23, 0.84);
       backdrop-filter: blur(20px) saturate(180%);
       -webkit-backdrop-filter: blur(20px) saturate(180%);
     }
-    html:not(.dark) .ios-glass {
-      background: rgba(248, 250, 252, 0.85);
-    }
+
     .ios-longpress {
       -webkit-touch-callout: none;
       -webkit-user-select: none;
       user-select: none;
       touch-action: manipulation;
     }
+
     .ios-pressing {
       transform: scale(0.97);
-      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.6);
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.65);
+      transition: transform 140ms ease, box-shadow 140ms ease;
     }
+
     .scan-bw { filter: grayscale(100%) contrast(155%) brightness(108%); }
     .scan-contrast { filter: contrast(135%) saturate(115%) brightness(104%); }
+
     .filter-chip.active {
       background-color: #4f46e5;
       color: #ffffff;
       border-color: #6366f1;
     }
-    #drop-overlay {
-      display: none;
-    }
-    #drop-overlay.active {
-      display: flex;
-    }
+
+    #drop-overlay { display: none; }
+    #drop-overlay.active { display: flex; }
+
+    /* Masque la barre de défilement sur les rubans tactiles */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
     @media print {
-      header, nav, aside, #context-menu, #toast-bar, #drop-overlay, .no-print {
+      header, nav, aside, #context-menu, #toast-bar, #drop-overlay, #lightbox, #modal-backdrop, .no-print {
         display: none !important;
       }
-      body { background: #fff !important; color: #000 !important; }
+      body { background: #ffffff !important; color: #000000 !important; }
       .print-grid { display: grid !important; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      .photo-card { border-color: #cbd5e1 !important; background: #ffffff !important; break-inside: avoid; }
     }
   </style>
 </head>
 <body class="bg-[#0b0f17] text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
-  <!-- Overlay Drag & Drop -->
+  <!-- Overlay Drag & Drop (Desktop) -->
   <div id="drop-overlay" class="fixed inset-0 z-50 bg-indigo-950/80 backdrop-blur-md items-center justify-center p-6">
-    <div class="border-2 border-dashed border-indigo-400 rounded-3xl p-10 text-center max-w-md w-full bg-slate-900/90">
+    <div class="border-2 border-dashed border-indigo-400 rounded-3xl p-10 text-center max-w-md w-full bg-slate-900/90 shadow-2xl">
       <p class="text-4xl mb-3">📥</p>
       <p class="text-lg font-bold text-white">Déposez vos photos de cours ici</p>
       <p class="text-xs text-slate-300 mt-1">Compression JPEG automatique et enregistrement local</p>
     </div>
   </div>
 
-  <!-- Header adaptatif -->
-  <header class="sticky top-0 z-40 safe-top ios-glass border-b border-slate-800/80 dark:border-slate-800/80">
-    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
+  <!-- Header adaptatif (style iOS sur iPhone) -->
+  <header class="sticky top-0 z-40 safe-top ios-glass border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 relative">
+      <div class="flex items-center gap-2 min-w-0 z-10">
         <button id="ios-back-btn" type="button" class="hidden md:hidden items-center gap-0.5 text-indigo-400 font-semibold text-sm pr-1 min-h-[40px] shrink-0">
           <span class="text-xl leading-none -mt-0.5">‹</span>
           <span id="ios-back-label" class="truncate max-w-[96px]">Retour</span>
@@ -92,44 +115,43 @@
         <button id="btn-home" type="button" class="flex items-center gap-2.5 text-left min-h-[40px] min-w-0">
           <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-extrabold flex items-center justify-center shadow-lg shadow-indigo-600/25 shrink-0">CS</div>
           <div class="min-w-0 hidden sm:block">
-            <div class="text-sm font-extrabold leading-tight truncate">CoursSnap</div>
+            <div class="text-sm font-extrabold leading-tight truncate text-white">CoursSnap</div>
             <div class="text-[11px] text-slate-400 truncate">Terminale Générale • PWA</div>
-          </div>
-          <div id="ios-title-wrap" class="min-w-0 sm:hidden">
-            <div id="ios-nav-title" class="text-[15px] font-bold leading-tight truncate">CoursSnap</div>
           </div>
         </button>
 
         <nav id="breadcrumb" class="hidden lg:flex items-center gap-1.5 text-xs text-slate-400 ml-3"></nav>
       </div>
 
+      <!-- Titre centré style iOS (mobile uniquement) -->
+      <div id="ios-nav-title" class="sm:hidden absolute left-1/2 -translate-x-1/2 max-w-[44vw] truncate text-[15px] font-bold text-white pointer-events-none">CoursSnap</div>
+
       <!-- Navigation Desktop -->
       <div class="hidden md:flex items-center gap-1 bg-slate-900/90 border border-slate-800 rounded-xl p-1">
         <button type="button" data-nav="courses" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold">Cours</button>
-        <button type="button" data-nav="graph" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold">Graphiques &amp; Arbre</button>
+        <button type="button" data-nav="network" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold">Réseau</button>
         <button type="button" data-nav="stats" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold">Stats &amp; Export</button>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2 z-10">
         <div class="relative hidden sm:block">
           <input id="search-input" type="search" placeholder="Rechercher..." class="w-44 lg:w-56 bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-slate-500 outline-none">
         </div>
         <button id="btn-mobile-search" type="button" class="sm:hidden w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-sm" title="Recherche">🔍</button>
         <button id="btn-mobile-favs" type="button" class="md:hidden w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-sm text-amber-300" title="Favoris">★</button>
-        <button id="btn-theme-mode" type="button" class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-sm" title="Thème clair/sombre">🌓</button>
       </div>
     </div>
 
     <!-- Barre recherche mobile -->
     <div id="mobile-search-bar" class="hidden sm:hidden px-3 pb-2.5">
-      <input id="mobile-search-input" type="search" placeholder="Rechercher un cours, tag, chapitre..." class="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-sm text-white placeholder:text-slate-500 outline-none">
+      <input id="mobile-search-input" type="search" placeholder="Rechercher un cours, tag, chapitre..." class="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-white placeholder:text-slate-500 outline-none">
     </div>
   </header>
 
   <!-- Conteneur principal -->
   <div class="max-w-7xl mx-auto px-3 sm:px-5 pt-4 pb-24 md:pb-10">
     <div class="flex flex-col md:flex-row gap-5 items-start">
-      <!-- Sidebar Favoris Desktop -->
+      <!-- Sidebar Favoris & Filtres (Desktop) -->
       <aside id="desktop-favs-sidebar" class="hidden md:block w-64 shrink-0 sticky top-20 space-y-4">
         <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
           <div class="flex items-center justify-between">
@@ -139,7 +161,7 @@
           <div id="fav-list" class="space-y-1.5 text-xs"></div>
         </div>
 
-        <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-2">
+        <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-2.5">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Filtres rapides</h3>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" data-filter="all" class="filter-chip active px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-700 text-slate-300">Tout</button>
@@ -156,16 +178,16 @@
     </div>
   </div>
 
-  <!-- Barre navigation basse iOS (< 768px) -->
+  <!-- Barre navigation basse style iOS (< 768px) -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 safe-bottom ios-glass border-t border-slate-800/80">
     <div class="grid grid-cols-3 h-16">
       <button type="button" data-nav="courses" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
         <span class="text-lg leading-none">📚</span>
         <span>Cours</span>
       </button>
-      <button type="button" data-nav="graph" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+      <button type="button" data-nav="network" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
         <span class="text-lg leading-none">🕸</span>
-        <span>Arbre</span>
+        <span>Réseau</span>
       </button>
       <button type="button" data-nav="stats" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
         <span class="text-lg leading-none">📊</span>
@@ -176,11 +198,11 @@
 
   <!-- Drawer Favoris Mobile -->
   <div id="mobile-favs-drawer" class="fixed inset-0 z-50 hidden md:hidden">
-    <div id="mobile-favs-backdrop" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
-    <div class="absolute right-0 top-0 bottom-0 w-80 max-w-[85vw] bg-[#111827] border-l border-slate-800 p-4 safe-top safe-bottom flex flex-col gap-3">
+    <div id="mobile-favs-backdrop" class="absolute inset-0 bg-black/65 backdrop-blur-sm"></div>
+    <div class="absolute right-0 top-0 bottom-0 w-80 max-w-[85vw] bg-[#111827] border-l border-slate-800 p-4 safe-top safe-bottom flex flex-col gap-3 shadow-2xl">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-bold text-amber-300">★ Favoris</h2>
-        <button id="close-mobile-favs" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs">Fermer</button>
+        <button id="close-mobile-favs" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold text-white">Fermer</button>
       </div>
       <div id="mobile-fav-list" class="flex-1 overflow-y-auto space-y-2 text-xs"></div>
     </div>
@@ -212,7 +234,7 @@
 
   <!-- Modale générique -->
   <div id="modal-backdrop" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-4">
-    <div id="modal-panel" class="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[#111827] border border-slate-800 p-5 space-y-4 shadow-2xl">
+    <div id="modal-panel" class="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[#111827] border border-slate-800 p-5 safe-bottom space-y-4 shadow-2xl">
       <h3 id="modal-title" class="text-base font-bold text-white"></h3>
       <div id="modal-body" class="space-y-3"></div>
       <div class="flex justify-end gap-2 pt-2">
@@ -230,8 +252,8 @@
         <div id="lb-counter" class="text-[11px] text-slate-400"></div>
       </div>
       <div class="flex items-center gap-1.5">
-        <button id="lb-fav" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-amber-300">★</button>
-        <button id="lb-slideshow" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200">▶</button>
+        <button id="lb-fav" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-amber-300" title="Favori">★</button>
+        <button id="lb-slideshow" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200" title="Diaporama">▶</button>
         <button id="lb-share" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200">Partager</button>
         <button id="lb-close" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-xs font-bold text-white">Fermer</button>
       </div>
@@ -241,12 +263,12 @@
       <!-- Zone image + annotation -->
       <div id="lb-stage" class="relative flex-1 flex items-center justify-center overflow-hidden bg-black/50 touch-none select-none">
         <div id="lb-transform" class="relative max-w-full max-h-full flex items-center justify-center transition-transform duration-75">
-          <img id="lb-img" alt="" class="max-h-[65vh] lg:max-h-[80vh] max-w-full object-contain rounded-lg pointer-events-none">
+          <img id="lb-img" alt="" class="max-h-[60vh] lg:max-h-[80vh] max-w-full object-contain rounded-lg pointer-events-none">
           <canvas id="lb-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
         </div>
 
-        <button id="lb-prev" type="button" class="hidden sm:flex absolute left-3 w-10 h-10 rounded-full bg-slate-900/80 border border-slate-700 items-center justify-center text-white">‹</button>
-        <button id="lb-next" type="button" class="hidden sm:flex absolute right-3 w-10 h-10 rounded-full bg-slate-900/80 border border-slate-700 items-center justify-center text-white">›</button>
+        <button id="lb-prev" type="button" class="hidden sm:flex absolute left-3 w-10 h-10 rounded-full bg-slate-900/80 border border-slate-700 items-center justify-center text-white text-xl">‹</button>
+        <button id="lb-next" type="button" class="hidden sm:flex absolute right-3 w-10 h-10 rounded-full bg-slate-900/80 border border-slate-700 items-center justify-center text-white text-xl">›</button>
       </div>
 
       <!-- Barre d'outils & métadonnées -->
@@ -275,17 +297,17 @@
 
         <div class="space-y-2">
           <label class="block text-[11px] font-semibold text-slate-400">Statut</label>
-          <select id="lb-status" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+          <select id="lb-status" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-indigo-500">
             <option value="todo">À revoir</option>
             <option value="doing">En cours</option>
             <option value="done">Maîtrisé</option>
           </select>
 
           <label class="block text-[11px] font-semibold text-slate-400">Tags (séparés par virgule)</label>
-          <input id="lb-tags" type="text" placeholder="formule, démonstration, oral" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+          <input id="lb-tags" type="text" placeholder="formule, démonstration, oral" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-indigo-500">
 
           <label class="block text-[11px] font-semibold text-slate-400">Notes</label>
-          <textarea id="lb-notes" rows="3" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"></textarea>
+          <textarea id="lb-notes" rows="3" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-indigo-500"></textarea>
           <button id="lb-save-meta" type="button" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Enregistrer les métadonnées</button>
         </div>
       </div>
@@ -293,9 +315,9 @@
   </div>
 
   <!-- Toast + Undo -->
-  <div id="toast-bar" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-slate-700 shadow-2xl text-xs text-white">
-    <span id="toast-msg"></span>
-    <button id="toast-undo" type="button" class="hidden px-2.5 py-1 rounded-lg bg-indigo-600 font-bold text-white">Annuler</button>
+  <div id="toast-bar" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-slate-700 shadow-2xl text-xs text-white max-w-[92vw]">
+    <span id="toast-msg" class="truncate"></span>
+    <button id="toast-undo" type="button" class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-indigo-600 font-bold text-white">Annuler</button>
   </div>
 
   <input id="file-input-gallery" type="file" accept="image/*" multiple class="hidden">
@@ -304,7 +326,7 @@
 
   <script>
     // =========================================================================
-    // 1. CURRICULUM & CONSTANTES
+    // 1. CONFIG & CURRICULUM TERMINALE GÉNÉRALE
     // =========================================================================
     const DEFAULT_CURRICULUM = {
       "Spécialité Mathématiques": [
@@ -407,17 +429,14 @@
     };
 
     // =========================================================================
-    // 2. STOCKAGE INDEXEDDB + FALLBACK MÉMOIRE
+    // 2. STOCKAGE INDEXEDDB + FALLBACK MÉMOIRE AUTOMATIQUE
     // =========================================================================
-    const StorageEngine = (() => {
+    const Storage = (() => {
       const DB_NAME = "CoursSnapDB";
       const DB_VERSION = 1;
       let db = null;
       let useMemory = false;
-      const memory = {
-        photos: new Map(),
-        meta: new Map()
-      };
+      const memory = { photos: new Map(), meta: new Map() };
 
       function open() {
         return new Promise((resolve) => {
@@ -501,24 +520,25 @@
     // =========================================================================
     // 3. ÉTAT GLOBAL & UTILITAIRES
     // =========================================================================
+    const clone = (obj) => JSON.parse(JSON.stringify(obj));
+
     const state = {
-      nav: "courses",
-      courseLevel: "themes",
+      nav: "courses", // "courses" | "network" | "stats"
+      courseLevel: "themes", // "themes" | "subthemes" | "gallery"
       currentTheme: null,
       currentSubTheme: null,
       search: "",
       statusFilter: "all",
       selectMode: false,
       selectedIds: new Set(),
-      graphMode: "tree",
-      graphShowPhotos: false,
-      curriculum: structuredClone(DEFAULT_CURRICULUM),
+      networkShowPhotos: false,
+      networkPaused: false,
+      curriculum: clone(DEFAULT_CURRICULUM),
       photos: [],
       meta: {
         favorites: { themes: [], subthemes: [] },
         colors: {},
-        jpegQuality: 0.82,
-        themeMode: "dark"
+        jpegQuality: 0.82
       },
       contextMenu: null,
       undoAction: null,
@@ -529,7 +549,6 @@
         panX: 0,
         panY: 0,
         rotation: 0,
-        filter: "normal",
         drawEnabled: false,
         pen: "#facc15",
         strokes: [],
@@ -537,26 +556,24 @@
       }
     };
 
-    function escapeHtml(str = "") {
-      return String(str).replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
+    const escapeHtml = (str = "") => String(str).replace(/[&<>"']/g, (m) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+
+    const getThemeColor = (theme) => state.meta.colors[theme] || "#6366f1";
+    const isThemeFav = (theme) => state.meta.favorites.themes.includes(theme);
+    const isSubFav = (theme, sub) => state.meta.favorites.subthemes.includes(`${theme}::${sub}`);
+
+    async function persistMeta() {
+      await Promise.all([
+        Storage.setMeta("favorites", state.meta.favorites),
+        Storage.setMeta("colors", state.meta.colors),
+        Storage.setMeta("jpegQuality", state.meta.jpegQuality)
+      ]);
     }
 
-    function cloneCurriculum(obj) {
-      return JSON.parse(JSON.stringify(obj));
-    }
-
-    function getThemeColor(theme) {
-      return state.meta.colors[theme] || "#6366f1";
-    }
-
-    function isThemeFav(theme) {
-      return state.meta.favorites.themes.includes(theme);
-    }
-
-    function isSubFav(theme, sub) {
-      return state.meta.favorites.subthemes.includes(`${theme}::${sub}`);
+    async function saveCurriculum() {
+      await Storage.setMeta("curriculum", state.curriculum);
     }
 
     let toastTimer = null;
@@ -577,31 +594,23 @@
       }, 4500);
     }
 
-    async function persistMeta() {
-      await StorageEngine.setMeta("favorites", state.meta.favorites);
-      await StorageEngine.setMeta("colors", state.meta.colors);
-      await StorageEngine.setMeta("jpegQuality", state.meta.jpegQuality);
-      await StorageEngine.setMeta("themeMode", state.meta.themeMode);
-    }
-
-    function applyThemeMode() {
-      const dark = state.meta.themeMode !== "light";
-      document.documentElement.classList.toggle("dark", dark);
-      document.body.classList.toggle("bg-[#0b0f17]", dark);
-      document.body.classList.toggle("text-slate-100", dark);
-      document.body.classList.toggle("bg-slate-50", !dark);
-      document.body.classList.toggle("text-slate-900", !dark);
+    function filteredPhotos(theme = null, subTheme = null) {
+      const q = state.search.trim().toLowerCase();
+      return state.photos.filter(p => {
+        if (theme && p.theme !== theme) return false;
+        if (subTheme && p.subTheme !== subTheme) return false;
+        if (state.statusFilter !== "all" && (p.status || "todo") !== state.statusFilter) return false;
+        if (!q) return true;
+        return [p.title, p.notes, p.theme, p.subTheme, ...(p.tags || [])].join(" ").toLowerCase().includes(q);
+      });
     }
 
     // =========================================================================
-    // 4. INTERACTIONS (CLIC DROIT PC + LONG-PRESS IOS + MODALE)
+    // 4. GESTES CONTEXTUELS (CLIC DROIT PC + APPUI LONG IPHONE) & MODALES
     // =========================================================================
     function attachContextGesture(el, handler) {
       el.classList.add("ios-longpress");
-      let timer = null;
-      let startX = 0;
-      let startY = 0;
-      let triggered = false;
+      let timer = null, startX = 0, startY = 0, triggered = false;
 
       el.addEventListener("contextmenu", (e) => {
         e.preventDefault();
@@ -612,8 +621,7 @@
       el.addEventListener("touchstart", (e) => {
         if (e.touches.length !== 1) return;
         const t = e.touches[0];
-        startX = t.clientX;
-        startY = t.clientY;
+        startX = t.clientX; startY = t.clientY;
         triggered = false;
         el.dataset.longPressed = "0";
         el.classList.add("ios-pressing");
@@ -631,15 +639,13 @@
         if (!timer || e.touches.length !== 1) return;
         const t = e.touches[0];
         if (Math.hypot(t.clientX - startX, t.clientY - startY) > 10) {
-          clearTimeout(timer);
-          timer = null;
+          clearTimeout(timer); timer = null;
           el.classList.remove("ios-pressing");
         }
       }, { passive: true });
 
       const cleanup = () => {
-        clearTimeout(timer);
-        timer = null;
+        clearTimeout(timer); timer = null;
         el.classList.remove("ios-pressing");
         if (triggered) setTimeout(() => { el.dataset.longPressed = "0"; }, 220);
       };
@@ -657,11 +663,10 @@
       const colorSec = document.getElementById("ctx-color-section");
       if (cfg.themeName) {
         colorSec.classList.remove("hidden");
-        const curColor = getThemeColor(cfg.themeName);
         const picker = document.getElementById("ctx-color-picker");
-        picker.value = curColor;
+        picker.value = getThemeColor(cfg.themeName);
         const pal = document.getElementById("ctx-palette");
-        pal.innerHTML = PALETTE.map(hex => `<button type="button" data-hex="${hex}" class="w-5 h-5 rounded-full border border-white/20" style="background:${hex}"></button>`).join("");
+        pal.innerHTML = PALETTE.map(hex => `<button type="button" data-hex="${hex}" class="w-5 h-5 rounded-full border border-white/25" style="background:${hex}"></button>`).join("");
         pal.querySelectorAll("button").forEach(b => b.addEventListener("click", async () => {
           await cfg.onColorChange?.(b.dataset.hex);
           closeContextMenu();
@@ -674,10 +679,8 @@
       menu.classList.remove("hidden");
       const rect = menu.getBoundingClientRect();
       const pad = 12;
-      const left = Math.max(pad, Math.min(window.innerWidth - rect.width - pad, x));
-      const top = Math.max(pad, Math.min(window.innerHeight - rect.height - pad, y));
-      menu.style.left = `${left}px`;
-      menu.style.top = `${top}px`;
+      menu.style.left = `${Math.max(pad, Math.min(window.innerWidth - rect.width - pad, x))}px`;
+      menu.style.top = `${Math.max(pad, Math.min(window.innerHeight - rect.height - pad, y))}px`;
     }
 
     function closeContextMenu() {
@@ -697,16 +700,14 @@
       `).join("");
       backdrop.classList.remove("hidden");
       backdrop.classList.add("flex");
-      const firstInput = body.querySelector("input");
-      if (firstInput) firstInput.focus();
+      body.querySelector("input")?.focus();
 
       const confirmBtn = document.getElementById("modal-confirm");
       const cancelBtn = document.getElementById("modal-cancel");
       const close = () => {
         backdrop.classList.add("hidden");
         backdrop.classList.remove("flex");
-        confirmBtn.onclick = null;
-        cancelBtn.onclick = null;
+        confirmBtn.onclick = null; cancelBtn.onclick = null;
       };
       cancelBtn.onclick = close;
       confirmBtn.onclick = async () => {
@@ -717,7 +718,7 @@
     }
 
     // =========================================================================
-    // 5. TRAITEMENT D'IMAGES & CRUD
+    // 5. UPLOAD & COMPRESSION D'IMAGES
     // =========================================================================
     function compressImage(file, quality = 0.82, maxDim = 1600) {
       return new Promise((resolve, reject) => {
@@ -733,10 +734,8 @@
               else { width = Math.round((width * maxDim) / height); height = maxDim; }
             }
             const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, width, height);
+            canvas.width = width; canvas.height = height;
+            canvas.getContext("2d").drawImage(img, 0, 0, width, height);
             resolve(canvas.toDataURL("image/jpeg", quality));
           };
           img.src = reader.result;
@@ -768,49 +767,33 @@
           createdAt: Date.now() + i
         };
         state.photos.unshift(photo);
-        await StorageEngine.putPhoto(photo);
+        await Storage.putPhoto(photo);
       }
       showToast(`${files.length} photo(s) ajoutée(s)`);
       render();
     }
 
-    async function saveCurriculum() {
-      await StorageEngine.setMeta("curriculum", state.curriculum);
-    }
-
-    function filteredPhotos(theme = null, subTheme = null) {
-      const q = state.search.trim().toLowerCase();
-      return state.photos.filter(p => {
-        if (theme && p.theme !== theme) return false;
-        if (subTheme && p.subTheme !== subTheme) return false;
-        if (state.statusFilter !== "all" && (p.status || "todo") !== state.statusFilter) return false;
-        if (!q) return true;
-        return [p.title, p.notes, p.theme, p.subTheme, ...(p.tags || [])].join(" ").toLowerCase().includes(q);
-      });
-    }
-
     // =========================================================================
-    // 6. RENDU DES VUES (COURS, GRAPHIQUES & ARBRE, STATS)
+    // 6. RENDU (HEADER, FAVORIS, COURS, STATS)
     // =========================================================================
     function renderFavorites() {
       const favThemes = state.meta.favorites.themes;
       const favSubs = state.meta.favorites.subthemes;
       const favPhotos = state.photos.filter(p => p.favorite);
-      const total = favThemes.length + favSubs.length + favPhotos.length;
-      document.getElementById("fav-count-badge").textContent = String(total);
+      document.getElementById("fav-count-badge").textContent = String(favThemes.length + favSubs.length + favPhotos.length);
 
       const items = [
         ...favThemes.map(t => ({ icon: "📘", label: t, action: () => { state.nav = "courses"; state.currentTheme = t; state.courseLevel = "subthemes"; render(); } })),
         ...favSubs.map(key => {
           const [t, s] = key.split("::");
-          return { icon: "📄", label: `${s}`, sub: t, action: () => { state.nav = "courses"; state.currentTheme = t; state.currentSubTheme = s; state.courseLevel = "gallery"; render(); } };
+          return { icon: "📄", label: s, sub: t, action: () => { state.nav = "courses"; state.currentTheme = t; state.currentSubTheme = s; state.courseLevel = "gallery"; render(); } };
         }),
         ...favPhotos.slice(0, 8).map(p => ({ icon: "🖼️", label: p.title || "Photo", sub: p.subTheme, action: () => openLightbox([p], 0) }))
       ];
 
       const html = items.length
         ? items.map((it, idx) => `<button type="button" data-fav-idx="${idx}" class="w-full text-left px-2.5 py-2 rounded-xl bg-slate-900/70 hover:bg-slate-800 border border-slate-800/80 transition"><div class="font-semibold text-white truncate">${it.icon} ${escapeHtml(it.label)}</div>${it.sub ? `<div class="text-[10px] text-slate-400 truncate">${escapeHtml(it.sub)}</div>` : ""}</button>`).join("")
-        : `<p class="text-slate-500">Aucun favori. Clic droit ou appui long sur un élément.</p>`;
+        : `<p class="text-slate-500">Aucun favori. Clic droit (PC) ou appui long (iPhone).</p>`;
 
       for (const id of ["fav-list", "mobile-fav-list"]) {
         const el = document.getElementById(id);
@@ -856,8 +839,8 @@
       } else {
         backBtn.classList.add("hidden"); backBtn.classList.remove("flex");
         logoBtn.classList.remove("hidden");
-        navTitle.textContent = state.nav === "graph" ? "Arbre" : state.nav === "stats" ? "Stats" : "CoursSnap";
-        bc.innerHTML = `<span class="text-white font-semibold">${state.nav === "graph" ? "Graphiques & Arbre" : state.nav === "stats" ? "Stats & Export" : "Matières"}</span>`;
+        navTitle.textContent = state.nav === "network" ? "Réseau" : state.nav === "stats" ? "Stats" : "CoursSnap";
+        bc.innerHTML = `<span class="text-white font-semibold">${state.nav === "network" ? "Réseau" : state.nav === "stats" ? "Stats & Export" : "Matières"}</span>`;
       }
 
       bc.querySelectorAll("[data-bc]").forEach(el => el.addEventListener("click", () => {
@@ -867,13 +850,14 @@
     }
 
     function renderCourses(main) {
+      stopNetworkLoop();
       if (state.courseLevel === "themes") {
         const themes = Object.keys(state.curriculum);
         main.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
-              <h1 class="text-lg sm:text-xl font-extrabold">Matières — Terminale Générale</h1>
-              <p class="text-xs text-slate-400">${themes.length} matières • ${state.photos.length} photos enregistrées</p>
+              <h1 class="text-lg sm:text-xl font-extrabold text-white">Matières — Terminale Générale</h1>
+              <p class="text-xs text-slate-400">${themes.length} matières • ${state.photos.length} photo(s)</p>
             </div>
             <button id="btn-add-theme" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">+ Nouvelle matière</button>
           </div>
@@ -943,7 +927,7 @@
                 state.meta.colors[next] = state.meta.colors[theme];
                 delete state.meta.colors[theme];
                 state.meta.favorites.themes = state.meta.favorites.themes.map(x => x === theme ? next : x);
-                state.photos.forEach(p => { if (p.theme === theme) { p.theme = next; StorageEngine.putPhoto(p); } });
+                state.photos.forEach(p => { if (p.theme === theme) { p.theme = next; Storage.putPhoto(p); } });
                 if (state.currentTheme === theme) state.currentTheme = next;
                 await saveCurriculum();
                 await persistMeta();
@@ -956,7 +940,7 @@
               render();
             },
             onDelete: async () => {
-              const backup = cloneCurriculum(state.curriculum);
+              const backup = clone(state.curriculum);
               delete state.curriculum[theme];
               await saveCurriculum();
               render();
@@ -977,7 +961,7 @@
         main.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
-              <h1 class="text-lg sm:text-xl font-extrabold">${escapeHtml(theme)}</h1>
+              <h1 class="text-lg sm:text-xl font-extrabold text-white">${escapeHtml(theme)}</h1>
               <p class="text-xs text-slate-400">${subs.length} chapitre(s)</p>
             </div>
             <button id="btn-add-sub" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">+ Nouveau chapitre</button>
@@ -1037,7 +1021,7 @@
                 onConfirm: async ([next]) => {
                   if (!next || next === sub) return;
                   state.curriculum[theme] = state.curriculum[theme].map(s => s === sub ? next : s);
-                  state.photos.forEach(p => { if (p.theme === theme && p.subTheme === sub) { p.subTheme = next; StorageEngine.putPhoto(p); } });
+                  state.photos.forEach(p => { if (p.theme === theme && p.subTheme === sub) { p.subTheme = next; Storage.putPhoto(p); } });
                   await saveCurriculum();
                   render();
                 }
@@ -1054,7 +1038,7 @@
                 showToast("Résumé copié");
               },
               onDelete: async () => {
-                const backup = cloneCurriculum(state.curriculum);
+                const backup = clone(state.curriculum);
                 state.curriculum[theme] = state.curriculum[theme].filter(s => s !== sub);
                 await saveCurriculum();
                 render();
@@ -1070,7 +1054,6 @@
         return;
       }
 
-      // Galerie photos
       const theme = state.currentTheme;
       const sub = state.currentSubTheme;
       const photos = filteredPhotos(theme, sub);
@@ -1078,7 +1061,7 @@
       main.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div class="min-w-0">
-            <h1 class="text-base sm:text-xl font-extrabold truncate">${escapeHtml(sub)}</h1>
+            <h1 class="text-base sm:text-xl font-extrabold text-white truncate">${escapeHtml(sub)}</h1>
             <p class="text-xs text-slate-400 truncate">${escapeHtml(theme)} • ${photos.length} photo(s)</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -1126,11 +1109,11 @@
         state.photos = state.photos.filter(p => !ids.includes(p.id));
         state.selectedIds.clear();
         state.selectMode = false;
-        await Promise.all(ids.map(StorageEngine.deletePhoto));
+        await Promise.all(ids.map(Storage.deletePhoto));
         render();
         showToast(`${removed.length} photo(s) supprimée(s)`, async () => {
           state.photos = [...removed, ...state.photos];
-          await Promise.all(removed.map(StorageEngine.putPhoto));
+          await Promise.all(removed.map(Storage.putPhoto));
           render();
         });
       });
@@ -1157,7 +1140,7 @@
           isFav: !!p.favorite,
           onFav: async () => {
             p.favorite = !p.favorite;
-            await StorageEngine.putPhoto(p);
+            await Storage.putPhoto(p);
             render();
           },
           onRename: () => openModal({
@@ -1166,18 +1149,18 @@
             onConfirm: async ([next]) => {
               if (!next) return;
               p.title = next;
-              await StorageEngine.putPhoto(p);
+              await Storage.putPhoto(p);
               render();
             }
           }),
           onDelete: async () => {
             const backup = { ...p };
             state.photos = state.photos.filter(x => x.id !== p.id);
-            await StorageEngine.deletePhoto(p.id);
+            await Storage.deletePhoto(p.id);
             render();
             showToast("Photo supprimée", async () => {
               state.photos.unshift(backup);
-              await StorageEngine.putPhoto(backup);
+              await Storage.putPhoto(backup);
               render();
             });
           }
@@ -1185,321 +1168,8 @@
       });
     }
 
-    // =========================================================================
-    // 7. GRAPHIQUES & ARBRE (SVG TREE, RADIAL, CANVAS FORCE/NETWORK)
-    // =========================================================================
-    let graphRaf = null;
-    let graphObserver = null;
-
-    function stopGraphLoop() {
-      if (graphRaf) { cancelAnimationFrame(graphRaf); graphRaf = null; }
-      if (graphObserver) { graphObserver.disconnect(); graphObserver = null; }
-    }
-
-    function renderGraph(main) {
-      stopGraphLoop();
-      main.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h1 class="text-lg sm:text-xl font-extrabold">Graphiques &amp; Arbre</h1>
-            <p class="text-xs text-slate-400">Visualisation interactive du programme de Terminale</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-gmode="tree" class="gmode-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700">Arbre</button>
-            <button type="button" data-gmode="radial" class="gmode-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700">Radial</button>
-            <button type="button" data-gmode="network" class="gmode-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700">Réseau</button>
-            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 cursor-pointer">
-              <input id="graph-photos-toggle" type="checkbox" ${state.graphShowPhotos ? "checked" : ""}>
-              <span>Photos</span>
-            </label>
-          </div>
-        </div>
-        <div id="graph-stage" class="relative w-full h-[66vh] min-h-[420px] rounded-2xl bg-[#111827] border border-slate-800 overflow-hidden"></div>
-      `;
-
-      main.querySelectorAll(".gmode-btn").forEach(btn => {
-        const active = btn.dataset.gmode === state.graphMode;
-        btn.classList.toggle("bg-indigo-600", active);
-        btn.classList.toggle("text-white", active);
-        btn.addEventListener("click", () => { state.graphMode = btn.dataset.gmode; render(); });
-      });
-      document.getElementById("graph-photos-toggle").addEventListener("change", (e) => {
-        state.graphShowPhotos = e.target.checked;
-        render();
-      });
-
-      const stage = document.getElementById("graph-stage");
-      if (state.graphMode === "tree" || state.graphMode === "radial") {
-        renderSvgGraph(stage, state.graphMode);
-      } else {
-        renderForceCanvas(stage);
-      }
-    }
-
-    function renderSvgGraph(stage, mode) {
-      const themes = Object.keys(state.curriculum);
-      const q = state.search.trim().toLowerCase();
-      const width = Math.max(960, stage.clientWidth || 960);
-      const height = Math.max(640, stage.clientHeight || 640);
-      const cx = width / 2;
-      const cy = height / 2;
-
-      let edges = "";
-      let nodes = "";
-
-      if (mode === "tree") {
-        const xRoot = 90;
-        const xTheme = 300;
-        const xSub = 680;
-        const stepY = Math.max(26, (height - 40) / Math.max(1, themes.reduce((acc, t) => acc + Math.max(1, (state.curriculum[t] || []).length), 0)));
-        let yCursor = 30;
-
-        nodes += `<circle cx="${xRoot}" cy="${cy}" r="14" fill="#4f46e5"/><text x="${xRoot}" y="${cy + 28}" fill="#e2e8f0" font-size="11" text-anchor="middle">Terminale</text>`;
-
-        themes.forEach(t => {
-          const subs = state.curriculum[t] || [];
-          const startY = yCursor;
-          const color = getThemeColor(t);
-          subs.forEach(sub => {
-            const match = q && (t.toLowerCase().includes(q) || sub.toLowerCase().includes(q));
-            edges += `<path d="M ${xTheme} ${startY} C ${(xTheme + xSub) / 2} ${startY}, ${(xTheme + xSub) / 2} ${yCursor}, ${xSub} ${yCursor}" fill="none" stroke="${color}" stroke-opacity="0.35" stroke-width="1.5"/>`;
-            nodes += `<g class="cursor-pointer" data-open-theme="${escapeHtml(t)}" data-open-sub="${escapeHtml(sub)}"><circle cx="${xSub}" cy="${yCursor}" r="5" fill="${match ? "#facc15" : color}"/><text x="${xSub + 12}" y="${yCursor + 4}" fill="${match ? "#fde047" : "#cbd5e1"}" font-size="11">${escapeHtml(sub.slice(0, 56))}</text></g>`;
-            yCursor += stepY;
-          });
-          const endY = Math.max(startY, yCursor - stepY);
-          const midY = (startY + endY) / 2;
-          edges += `<path d="M ${xRoot} ${cy} C ${(xRoot + xTheme) / 2} ${cy}, ${(xRoot + xTheme) / 2} ${midY}, ${xTheme} ${midY}" fill="none" stroke="${color}" stroke-opacity="0.7" stroke-width="2.5"/>`;
-          nodes += `<g class="cursor-pointer" data-open-theme="${escapeHtml(t)}"><circle cx="${xTheme}" cy="${midY}" r="9" fill="${color}"/><text x="${xTheme - 12}" y="${midY + 4}" fill="#ffffff" font-size="12" font-weight="700" text-anchor="end">${escapeHtml(t.slice(0, 26))}</text></g>`;
-          if (!subs.length) yCursor += stepY;
-        });
-
-        stage.innerHTML = `<div class="w-full h-full overflow-auto"><svg width="${width}" height="${Math.max(height, yCursor + 40)}">${edges}${nodes}</svg></div>`;
-      } else {
-        const rTheme = Math.min(cx, cy) * 0.45;
-        const rSub = Math.min(cx, cy) * 0.82;
-        nodes += `<circle cx="${cx}" cy="${cy}" r="16" fill="#4f46e5"/><text x="${cx}" y="${cy + 30}" fill="#fff" font-size="11" text-anchor="middle">TG</text>`;
-
-        themes.forEach((t, ti) => {
-          const angleT = (ti / Math.max(1, themes.length)) * Math.PI * 2 - Math.PI / 2;
-          const tx = cx + Math.cos(angleT) * rTheme;
-          const ty = cy + Math.sin(angleT) * rTheme;
-          const color = getThemeColor(t);
-          edges += `<line x1="${cx}" y1="${cy}" x2="${tx}" y2="${ty}" stroke="${color}" stroke-opacity="0.7" stroke-width="2.5"/>`;
-          nodes += `<g class="cursor-pointer" data-open-theme="${escapeHtml(t)}"><circle cx="${tx}" cy="${ty}" r="8" fill="${color}"/><text x="${tx}" y="${ty - 12}" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">${escapeHtml(t.slice(0, 18))}</text></g>`;
-
-          const subs = state.curriculum[t] || [];
-          const span = (Math.PI * 2) / Math.max(1, themes.length) * 0.85;
-          subs.forEach((sub, si) => {
-            const a = angleT - span / 2 + (subs.length === 1 ? span / 2 : (si / (subs.length - 1)) * span);
-            const sx = cx + Math.cos(a) * rSub;
-            const sy = cy + Math.sin(a) * rSub;
-            edges += `<line x1="${tx}" y1="${ty}" x2="${sx}" y2="${sy}" stroke="${color}" stroke-opacity="0.3" stroke-width="1.2"/>`;
-            nodes += `<g class="cursor-pointer" data-open-theme="${escapeHtml(t)}" data-open-sub="${escapeHtml(sub)}"><circle cx="${sx}" cy="${sy}" r="4.5" fill="${color}"/></g>`;
-          });
-        });
-
-        stage.innerHTML = `<svg viewBox="0 0 ${width} ${height}" class="w-full h-full">${edges}${nodes}</svg>`;
-      }
-
-      stage.querySelectorAll("[data-open-theme]").forEach(el => {
-        el.addEventListener("click", () => {
-          state.nav = "courses";
-          state.currentTheme = el.dataset.openTheme;
-          if (el.dataset.openSub) {
-            state.currentSubTheme = el.dataset.openSub;
-            state.courseLevel = "gallery";
-          } else {
-            state.courseLevel = "subthemes";
-          }
-          render();
-        });
-      });
-    }
-
-    function renderForceCanvas(stage) {
-      stage.innerHTML = `<canvas id="force-canvas" class="w-full h-full block touch-none"></canvas>`;
-      const canvas = document.getElementById("force-canvas");
-      const ctx = canvas.getContext("2d");
-
-      const nodes = [];
-      const edges = [];
-      const root = { id: "root", label: "Terminale", type: "root", color: "#4f46e5", x: 0, y: 0, vx: 0, vy: 0, r: 14 };
-      nodes.push(root);
-
-      Object.keys(state.curriculum).forEach((t, ti) => {
-        const color = getThemeColor(t);
-        const angle = (ti / Math.max(1, Object.keys(state.curriculum).length)) * Math.PI * 2;
-        const tNode = { id: `t:${t}`, label: t, theme: t, type: "theme", color, x: Math.cos(angle) * 140, y: Math.sin(angle) * 140, vx: 0, vy: 0, r: 9 };
-        nodes.push(tNode);
-        edges.push({ a: root, b: tNode, color });
-
-        (state.curriculum[t] || []).forEach((sub, si) => {
-          const sa = angle + (si - 2) * 0.14;
-          const sNode = { id: `s:${t}::${sub}`, label: sub, theme: t, subTheme: sub, type: "sub", color, x: Math.cos(sa) * 260, y: Math.sin(sa) * 260, vx: 0, vy: 0, r: 5 };
-          nodes.push(sNode);
-          edges.push({ a: tNode, b: sNode, color });
-
-          if (state.graphShowPhotos) {
-            state.photos.filter(p => p.theme === t && p.subTheme === sub).slice(0, 4).forEach((p, pi) => {
-              const pNode = { id: `p:${p.id}`, label: p.title || "Photo", photo: p, type: "photo", color: "#f59e0b", x: sNode.x + pi * 18, y: sNode.y + 18, vx: 0, vy: 0, r: 3.5 };
-              nodes.push(pNode);
-              edges.push({ a: sNode, b: pNode, color: "#f59e0b" });
-            });
-          }
-        });
-      });
-
-      let width = 1, height = 1, dpr = 1;
-      let camX = 0, camY = 0, zoom = 1;
-      let dragNode = null, panning = false, lastX = 0, lastY = 0, moved = false;
-      let pinchDist = 0;
-
-      const resize = () => {
-        const rect = stage.getBoundingClientRect();
-        width = Math.max(1, rect.width);
-        height = Math.max(1, rect.height);
-        dpr = Math.min(2, window.devicePixelRatio || 1);
-        canvas.width = Math.round(width * dpr);
-        canvas.height = Math.round(height * dpr);
-        if (camX === 0 && camY === 0) { camX = width / 2; camY = height / 2; }
-      };
-      resize();
-      graphObserver = new ResizeObserver(resize);
-      graphObserver.observe(stage);
-
-      const toWorld = (sx, sy) => ({ x: (sx - camX) / zoom, y: (sy - camY) / zoom });
-      const hitNode = (wx, wy) => nodes.find(n => Math.hypot(n.x - wx, n.y - wy) <= n.r + 8);
-
-      canvas.addEventListener("pointerdown", (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const sx = e.clientX - rect.left;
-        const sy = e.clientY - rect.top;
-        const w = toWorld(sx, sy);
-        const hit = hitNode(w.x, w.y);
-        moved = false;
-        lastX = sx; lastY = sy;
-        if (hit) { dragNode = hit; canvas.setPointerCapture(e.pointerId); }
-        else { panning = true; }
-      });
-
-      canvas.addEventListener("pointermove", (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const sx = e.clientX - rect.left;
-        const sy = e.clientY - rect.top;
-        const dx = sx - lastX, dy = sy - lastY;
-        if (Math.hypot(dx, dy) > 3) moved = true;
-        if (dragNode) {
-          const w = toWorld(sx, sy);
-          dragNode.x = w.x; dragNode.y = w.y; dragNode.vx = 0; dragNode.vy = 0;
-        } else if (panning) {
-          camX += dx; camY += dy;
-        }
-        lastX = sx; lastY = sy;
-      });
-
-      const endPointer = () => {
-        if (dragNode && !moved) {
-          if (dragNode.photo) openLightbox([dragNode.photo], 0);
-          else if (dragNode.theme) {
-            state.nav = "courses";
-            state.currentTheme = dragNode.theme;
-            if (dragNode.subTheme) { state.currentSubTheme = dragNode.subTheme; state.courseLevel = "gallery"; }
-            else { state.courseLevel = "subthemes"; }
-            render();
-            return;
-          }
-        }
-        dragNode = null; panning = false;
-      };
-      canvas.addEventListener("pointerup", endPointer);
-      canvas.addEventListener("pointercancel", endPointer);
-
-      canvas.addEventListener("wheel", (e) => {
-        e.preventDefault();
-        const factor = e.deltaY < 0 ? 1.12 : 0.9;
-        zoom = Math.max(0.35, Math.min(3, zoom * factor));
-      }, { passive: false });
-
-      canvas.addEventListener("touchmove", (e) => {
-        if (e.touches.length === 2) {
-          const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-          if (pinchDist > 0) zoom = Math.max(0.35, Math.min(3, zoom * (dist / pinchDist)));
-          pinchDist = dist;
-        }
-      }, { passive: true });
-      canvas.addEventListener("touchend", () => { pinchDist = 0; }, { passive: true });
-
-      const q = state.search.trim().toLowerCase();
-      const step = () => {
-        // Forces légères
-        for (let i = 0; i < nodes.length; i++) {
-          const a = nodes[i];
-          if (a === dragNode) continue;
-          a.vx += -a.x * 0.0008;
-          a.vy += -a.y * 0.0008;
-          for (let j = i + 1; j < nodes.length; j++) {
-            const b = nodes[j];
-            const dx = b.x - a.x, dy = b.y - a.y;
-            const d2 = dx * dx + dy * dy + 16;
-            const rep = 220 / d2;
-            const nx = dx / Math.sqrt(d2), ny = dy / Math.sqrt(d2);
-            a.vx -= nx * rep; a.vy -= ny * rep;
-            if (b !== dragNode) { b.vx += nx * rep; b.vy += ny * rep; }
-          }
-        }
-        edges.forEach(({ a, b }) => {
-          const dx = b.x - a.x, dy = b.y - a.y;
-          const dist = Math.hypot(dx, dy) || 1;
-          const target = a.type === "root" ? 135 : 85;
-          const force = (dist - target) * 0.004;
-          const nx = dx / dist, ny = dy / dist;
-          if (a !== dragNode) { a.vx += nx * force; a.vy += ny * force; }
-          if (b !== dragNode) { b.vx -= nx * force; b.vy -= ny * force; }
-        });
-        nodes.forEach(n => {
-          if (n === dragNode) return;
-          n.vx *= 0.85; n.vy *= 0.85;
-          n.x += n.vx; n.y += n.vy;
-        });
-
-        ctx.save();
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, width, height);
-        ctx.translate(camX, camY);
-        ctx.scale(zoom, zoom);
-
-        edges.forEach(({ a, b, color }) => {
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.strokeStyle = color;
-          ctx.globalAlpha = 0.28;
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-        });
-        ctx.globalAlpha = 1;
-
-        nodes.forEach(n => {
-          const match = q && n.label.toLowerCase().includes(q);
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-          ctx.fillStyle = match ? "#facc15" : n.color;
-          ctx.fill();
-          if (n.type !== "photo" || zoom > 1.2) {
-            ctx.font = n.type === "theme" ? "600 11px Inter, sans-serif" : "10px Inter, sans-serif";
-            ctx.fillStyle = match ? "#fef08a" : "#e2e8f0";
-            ctx.fillText(n.label.slice(0, 24), n.x + n.r + 5, n.y + 3);
-          }
-        });
-        ctx.restore();
-
-        graphRaf = requestAnimationFrame(step);
-      };
-      graphRaf = requestAnimationFrame(step);
-    }
-
     function renderStats(main) {
-      stopGraphLoop();
+      stopNetworkLoop();
       const total = state.photos.length;
       const done = state.photos.filter(p => p.status === "done").length;
       const pct = total ? Math.round((done / total) * 100) : 0;
@@ -1508,27 +1178,27 @@
       main.innerHTML = `
         <div class="space-y-5">
           <div>
-            <h1 class="text-lg sm:text-xl font-extrabold">Statistiques &amp; Export</h1>
-            <p class="text-xs text-slate-400">Progression locale, qualité JPEG et sauvegarde</p>
+            <h1 class="text-lg sm:text-xl font-extrabold text-white">Statistiques &amp; Export</h1>
+            <p class="text-xs text-slate-400">Progression locale, qualité JPEG et sauvegarde complète</p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4"><div class="text-xs text-slate-400">Photos</div><div class="text-2xl font-extrabold mt-1">${total}</div></div>
+            <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4"><div class="text-xs text-slate-400">Photos</div><div class="text-2xl font-extrabold text-white mt-1">${total}</div></div>
             <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4"><div class="text-xs text-slate-400">Maîtrisées</div><div class="text-2xl font-extrabold text-emerald-400 mt-1">${pct}%</div></div>
             <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4"><div class="text-xs text-slate-400">Volume estimé</div><div class="text-2xl font-extrabold text-indigo-400 mt-1">${approxKb} Ko</div></div>
           </div>
 
           <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
             <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold">Qualité compression JPEG</span>
+              <span class="font-semibold text-slate-200">Qualité compression JPEG</span>
               <span id="jpeg-val" class="text-indigo-400 font-bold">${Math.round(state.meta.jpegQuality * 100)}%</span>
             </div>
             <input id="jpeg-slider" type="range" min="0.4" max="0.95" step="0.05" value="${state.meta.jpegQuality}" class="w-full accent-indigo-500">
           </div>
 
           <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 flex flex-wrap gap-2.5">
-            <button id="btn-export-json" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-xs font-bold text-white">Exporter JSON</button>
-            <button id="btn-import-json" type="button" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-white">Importer JSON</button>
-            <button id="btn-print-pdf" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 text-xs font-bold text-white">Imprimer / PDF</button>
+            <button id="btn-export-json" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">Exporter JSON</button>
+            <button id="btn-import-json" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Importer JSON</button>
+            <button id="btn-print-pdf" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">Imprimer / PDF</button>
           </div>
         </div>`;
 
@@ -1549,7 +1219,334 @@
     }
 
     // =========================================================================
-    // 8. LIGHTBOX, ZOOM, FILTRES & ANNOTATIONS
+    // 7. GRAPHIQUE RÉSEAU INTERACTIF (CANVAS HiDPI UNIQUEMENT)
+    // =========================================================================
+    let networkRaf = null;
+    let networkObserver = null;
+
+    function stopNetworkLoop() {
+      if (networkRaf) { cancelAnimationFrame(networkRaf); networkRaf = null; }
+      if (networkObserver) { networkObserver.disconnect(); networkObserver = null; }
+    }
+
+    function renderNetwork(main) {
+      stopNetworkLoop();
+      main.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold text-white">Réseau du programme</h1>
+            <p class="text-xs text-slate-400">Zoom, déplacement et glissement des nœuds en temps réel</p>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-1">
+            <button id="net-pause" type="button" class="shrink-0 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">${state.networkPaused ? "Reprendre" : "Pause"}</button>
+            <button id="net-fit" type="button" class="shrink-0 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">Centrer</button>
+            <button id="net-reset" type="button" class="shrink-0 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">Reset</button>
+            <label class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 cursor-pointer">
+              <input id="net-photos-toggle" type="checkbox" ${state.networkShowPhotos ? "checked" : ""}>
+              <span>Photos</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="network-stage" class="relative w-full h-[66vh] min-h-[420px] rounded-2xl bg-[#111827] border border-slate-800 overflow-hidden shadow-2xl">
+          <canvas id="network-canvas" class="w-full h-full block touch-none"></canvas>
+          <div id="network-tooltip" class="hidden pointer-events-none absolute z-20 px-2.5 py-1.5 rounded-lg bg-slate-950/90 border border-slate-700 text-[11px] text-white shadow-lg max-w-[220px] truncate"></div>
+          <div id="network-inspector" class="hidden sm:hidden absolute bottom-3 left-3 right-3 z-20 px-3 py-2.5 rounded-xl bg-slate-950/92 border border-slate-700 flex items-center justify-between gap-2 backdrop-blur-md">
+            <div class="min-w-0">
+              <div id="net-ins-title" class="text-xs font-bold text-white truncate"></div>
+              <div id="net-ins-sub" class="text-[10px] text-slate-400 truncate"></div>
+            </div>
+            <button id="net-ins-open" type="button" class="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-600 text-[11px] font-bold text-white">Ouvrir</button>
+          </div>
+        </div>
+      `;
+
+      const stage = document.getElementById("network-stage");
+      const canvas = document.getElementById("network-canvas");
+      const ctx = canvas.getContext("2d");
+      const tooltip = document.getElementById("network-tooltip");
+      const inspector = document.getElementById("network-inspector");
+
+      let nodes = [];
+      let edges = [];
+      function buildGraph() {
+        nodes = [];
+        edges = [];
+        const root = { id: "root", label: "Terminale Générale", type: "root", color: "#6366f1", x: 0, y: 0, vx: 0, vy: 0, r: 16 };
+        nodes.push(root);
+        const themes = Object.keys(state.curriculum);
+        themes.forEach((t, ti) => {
+          const color = getThemeColor(t);
+          const angle = (ti / Math.max(1, themes.length)) * Math.PI * 2 - Math.PI / 2;
+          const tNode = { id: `t:${t}`, label: t, theme: t, type: "theme", color, x: Math.cos(angle) * 145, y: Math.sin(angle) * 145, vx: 0, vy: 0, r: 10 };
+          nodes.push(tNode);
+          edges.push({ a: root, b: tNode, color });
+          const subs = state.curriculum[t] || [];
+          subs.forEach((sub, si) => {
+            const spread = ((si - (subs.length - 1) / 2) * 0.14);
+            const sa = angle + spread;
+            const sNode = { id: `s:${t}::${sub}`, label: sub, theme: t, subTheme: sub, type: "sub", color, x: Math.cos(sa) * 280, y: Math.sin(sa) * 280, vx: 0, vy: 0, r: 5.5 };
+            nodes.push(sNode);
+            edges.push({ a: tNode, b: sNode, color });
+
+            if (state.networkShowPhotos) {
+              state.photos.filter(p => p.theme === t && p.subTheme === sub).slice(0, 6).forEach((p, pi) => {
+                const pa = sa + (pi - 1) * 0.08;
+                const pNode = { id: `p:${p.id}`, label: p.title || "Photo", theme: t, subTheme: sub, photo: p, type: "photo", color: "#f59e0b", x: sNode.x + Math.cos(pa) * 48, y: sNode.y + Math.sin(pa) * 48, vx: 0, vy: 0, r: 4 };
+                nodes.push(pNode);
+                edges.push({ a: sNode, b: pNode, color: "#f59e0b" });
+              });
+            }
+          });
+        });
+      }
+      buildGraph();
+
+      let width = 1, height = 1, dpr = 1;
+      let camX = 0, camY = 0, zoom = 0.92;
+      let dragNode = null, hoverNode = null, selectedNode = null;
+      let panning = false, lastX = 0, lastY = 0, moved = false;
+      const activeTouches = new Map();
+      let lastPinchDist = 0;
+
+      const fitCamera = () => {
+        if (!nodes.length) return;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        nodes.forEach(n => {
+          minX = Math.min(minX, n.x - 40); maxX = Math.max(maxX, n.x + 40);
+          minY = Math.min(minY, n.y - 40); maxY = Math.max(maxY, n.y + 40);
+        });
+        const gw = Math.max(120, maxX - minX);
+        const gh = Math.max(120, maxY - minY);
+        zoom = Math.max(0.32, Math.min(1.6, Math.min(width / gw, height / gh) * 0.85));
+        camX = width / 2 - ((minX + maxX) / 2) * zoom;
+        camY = height / 2 - ((minY + maxY) / 2) * zoom;
+      };
+
+      const resize = () => {
+        const rect = stage.getBoundingClientRect();
+        width = Math.max(1, rect.width);
+        height = Math.max(1, rect.height);
+        dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        if (camX === 0 && camY === 0) fitCamera();
+      };
+      resize();
+      networkObserver = new ResizeObserver(resize);
+      networkObserver.observe(stage);
+
+      const toWorld = (sx, sy) => ({ x: (sx - camX) / zoom, y: (sy - camY) / zoom });
+      const hitNode = (wx, wy) => {
+        for (let i = nodes.length - 1; i >= 0; i--) {
+          const n = nodes[i];
+          if (Math.hypot(n.x - wx, n.y - wy) <= n.r + 10) return n;
+        }
+        return null;
+      };
+
+      const openNodeTarget = (node) => {
+        if (!node) return;
+        if (node.photo) openLightbox([node.photo], 0);
+        else if (node.theme) {
+          state.nav = "courses";
+          state.currentTheme = node.theme;
+          if (node.subTheme) { state.currentSubTheme = node.subTheme; state.courseLevel = "gallery"; }
+          else { state.courseLevel = "subthemes"; }
+          render();
+        }
+      };
+
+      document.getElementById("net-pause").addEventListener("click", (e) => {
+        state.networkPaused = !state.networkPaused;
+        e.currentTarget.textContent = state.networkPaused ? "Reprendre" : "Pause";
+      });
+      document.getElementById("net-fit").addEventListener("click", fitCamera);
+      document.getElementById("net-reset").addEventListener("click", () => { buildGraph(); fitCamera(); });
+      document.getElementById("net-photos-toggle").addEventListener("change", (e) => {
+        state.networkShowPhotos = e.target.checked;
+        buildGraph();
+        fitCamera();
+      });
+      document.getElementById("net-ins-open").addEventListener("click", () => openNodeTarget(selectedNode));
+
+      canvas.addEventListener("pointerdown", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        activeTouches.set(e.pointerId, { x: sx, y: sy });
+        if (activeTouches.size === 2) {
+          dragNode = null; panning = false;
+          const pts = Array.from(activeTouches.values());
+          lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          return;
+        }
+        const hit = hitNode(toWorld(sx, sy).x, toWorld(sx, sy).y);
+        moved = false; lastX = sx; lastY = sy;
+        if (hit) { dragNode = hit; }
+        else { panning = true; }
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        if (activeTouches.has(e.pointerId)) activeTouches.set(e.pointerId, { x: sx, y: sy });
+
+        if (activeTouches.size === 2) {
+          const pts = Array.from(activeTouches.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+          if (lastPinchDist > 0) {
+            const worldBefore = toWorld(midX, midY);
+            zoom = Math.max(0.28, Math.min(3.5, zoom * (dist / lastPinchDist)));
+            camX = midX - worldBefore.x * zoom;
+            camY = midY - worldBefore.y * zoom;
+          }
+          lastPinchDist = dist;
+          return;
+        }
+
+        const dx = sx - lastX, dy = sy - lastY;
+        if (Math.hypot(dx, dy) > 4) moved = true;
+        if (dragNode) {
+          const w = toWorld(sx, sy);
+          dragNode.x = w.x; dragNode.y = w.y; dragNode.vx = 0; dragNode.vy = 0;
+        } else if (panning) {
+          camX += dx; camY += dy;
+        } else {
+          const hit = hitNode(toWorld(sx, sy).x, toWorld(sx, sy).y);
+          hoverNode = hit;
+          canvas.style.cursor = hit ? "pointer" : "grab";
+          if (hit) {
+            tooltip.textContent = hit.label;
+            tooltip.style.left = `${Math.min(width - 180, sx + 14)}px`;
+            tooltip.style.top = `${Math.max(8, sy - 10)}px`;
+            tooltip.classList.remove("hidden");
+          } else {
+            tooltip.classList.add("hidden");
+          }
+        }
+        lastX = sx; lastY = sy;
+      });
+
+      const endPointer = (e) => {
+        activeTouches.delete(e.pointerId);
+        if (activeTouches.size < 2) lastPinchDist = 0;
+        if (dragNode && !moved) {
+          selectedNode = dragNode;
+          if (window.innerWidth < 640 && selectedNode.type !== "root") {
+            document.getElementById("net-ins-title").textContent = selectedNode.label;
+            document.getElementById("net-ins-sub").textContent = selectedNode.photo ? "Photo de cours" : selectedNode.subTheme ? selectedNode.theme : "Matière";
+            inspector.classList.remove("hidden");
+          } else {
+            openNodeTarget(selectedNode);
+            return;
+          }
+        } else if (panning && !moved) {
+          inspector.classList.add("hidden");
+          selectedNode = null;
+        }
+        dragNode = null; panning = false;
+      };
+      canvas.addEventListener("pointerup", endPointer);
+      canvas.addEventListener("pointercancel", endPointer);
+      canvas.addEventListener("pointerleave", () => { hoverNode = null; tooltip.classList.add("hidden"); });
+
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const worldBefore = toWorld(sx, sy);
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        zoom = Math.max(0.28, Math.min(3.5, zoom * factor));
+        camX = sx - worldBefore.x * zoom;
+        camY = sy - worldBefore.y * zoom;
+      }, { passive: false });
+
+      const step = () => {
+        if (!state.networkPaused) {
+          for (let i = 0; i < nodes.length; i++) {
+            const a = nodes[i];
+            if (a === dragNode) continue;
+            a.vx += -a.x * 0.0007;
+            a.vy += -a.y * 0.0007;
+            for (let j = i + 1; j < nodes.length; j++) {
+              const b = nodes[j];
+              const dx = b.x - a.x, dy = b.y - a.y;
+              const d2 = dx * dx + dy * dy + 24;
+              const rep = 260 / d2;
+              const d = Math.sqrt(d2);
+              const nx = dx / d, ny = dy / d;
+              a.vx -= nx * rep; a.vy -= ny * rep;
+              if (b !== dragNode) { b.vx += nx * rep; b.vy += ny * rep; }
+            }
+          }
+          edges.forEach(({ a, b }) => {
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const target = a.type === "root" ? 145 : b.type === "photo" ? 45 : 95;
+            const force = (dist - target) * 0.0042;
+            const nx = dx / dist, ny = dy / dist;
+            if (a !== dragNode) { a.vx += nx * force; a.vy += ny * force; }
+            if (b !== dragNode) { b.vx -= nx * force; b.vy -= ny * force; }
+          });
+          nodes.forEach(n => {
+            if (n === dragNode) return;
+            n.vx *= 0.84; n.vy *= 0.84;
+            n.x += n.vx; n.y += n.vy;
+          });
+        }
+
+        const q = state.search.trim().toLowerCase();
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+        ctx.translate(camX, camY);
+        ctx.scale(zoom, zoom);
+
+        edges.forEach(({ a, b, color }) => {
+          const highlight = hoverNode && (a === hoverNode || b === hoverNode);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = highlight ? "#f8fafc" : color;
+          ctx.globalAlpha = highlight ? 0.85 : hoverNode ? 0.14 : 0.34;
+          ctx.lineWidth = highlight ? 2.2 : 1.4;
+          ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+
+        nodes.forEach(n => {
+          const match = q && n.label.toLowerCase().includes(q);
+          const active = n === hoverNode || n === selectedNode;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.r + (active ? 2.5 : 0), 0, Math.PI * 2);
+          ctx.fillStyle = match ? "#facc15" : n.color;
+          ctx.fill();
+          if (active || match) {
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#ffffff";
+            ctx.stroke();
+          }
+          if (n.type === "root" || n.type === "theme" || (n.type === "sub" && zoom > 0.72) || active || match) {
+            ctx.font = n.type === "theme" ? "700 11px Inter, sans-serif" : n.type === "root" ? "800 12px Inter, sans-serif" : "500 10px Inter, sans-serif";
+            ctx.fillStyle = match ? "#fef08a" : "#e2e8f0";
+            ctx.fillText(n.label.slice(0, 26), n.x + n.r + 6, n.y + 3.5);
+          }
+        });
+        ctx.restore();
+
+        networkRaf = requestAnimationFrame(step);
+      };
+      networkRaf = requestAnimationFrame(step);
+    }
+
+    // =========================================================================
+    // 8. LIGHTBOX / ÉDITEUR (ZOOM, ROTATION, FILTRES, ANNOTATIONS)
     // =========================================================================
     function openLightbox(items, index) {
       const lb = state.lightbox;
@@ -1568,15 +1565,14 @@
       document.getElementById("lb-counter").textContent = `${lb.index + 1} / ${lb.items.length}`;
       const img = document.getElementById("lb-img");
       img.src = p.dataUrl;
-      img.className = `max-h-[65vh] lg:max-h-[80vh] max-w-full object-contain rounded-lg pointer-events-none ${p.filter === "bw" ? "scan-bw" : p.filter === "contrast" ? "scan-contrast" : ""}`;
+      img.className = `max-h-[60vh] lg:max-h-[80vh] max-w-full object-contain rounded-lg pointer-events-none ${p.filter === "bw" ? "scan-bw" : p.filter === "contrast" ? "scan-contrast" : ""}`;
       document.getElementById("lb-transform").style.transform = `translate(${lb.panX}px, ${lb.panY}px) scale(${lb.scale}) rotate(${lb.rotation}deg)`;
       document.getElementById("lb-status").value = p.status || "todo";
       document.getElementById("lb-tags").value = (p.tags || []).join(", ");
       document.getElementById("lb-notes").value = p.notes || "";
       document.getElementById("lb-filter-cycle").textContent = `Filtre: ${p.filter === "bw" ? "N&B" : p.filter === "contrast" ? "Contraste+" : "Normal"}`;
       document.getElementById("lb-zoom-reset").textContent = `${Math.round(lb.scale * 100)}%`;
-      const canvas = document.getElementById("lb-canvas");
-      canvas.classList.toggle("pointer-events-none", !lb.drawEnabled);
+      document.getElementById("lb-canvas").classList.toggle("pointer-events-none", !lb.drawEnabled);
       document.getElementById("lb-draw-toggle").textContent = lb.drawEnabled ? "Actif" : "Activer";
       redrawStrokes();
     }
@@ -1620,13 +1616,13 @@
         const p = lb.items[lb.index]; if (!p) return;
         const order = ["normal", "contrast", "bw"];
         p.filter = order[(order.indexOf(p.filter || "normal") + 1) % order.length];
-        await StorageEngine.putPhoto(p);
+        await Storage.putPhoto(p);
         syncLightbox();
       });
       document.getElementById("lb-fav").addEventListener("click", async () => {
         const p = lb.items[lb.index]; if (!p) return;
         p.favorite = !p.favorite;
-        await StorageEngine.putPhoto(p);
+        await Storage.putPhoto(p);
         showToast(p.favorite ? "Ajouté aux favoris" : "Retiré des favoris");
       });
       document.getElementById("lb-slideshow").addEventListener("click", (e) => {
@@ -1635,9 +1631,7 @@
       });
       document.getElementById("lb-share").addEventListener("click", async () => {
         const p = lb.items[lb.index]; if (!p) return;
-        if (navigator.share) {
-          try { await navigator.share({ title: p.title, text: p.notes || p.subTheme }); return; } catch (_) {}
-        }
+        if (navigator.share) { try { await navigator.share({ title: p.title, text: p.notes || p.subTheme }); return; } catch (_) {} }
         const a = document.createElement("a"); a.href = p.dataUrl; a.download = `${p.title || "cours"}.jpg`; a.click();
       });
 
@@ -1673,7 +1667,7 @@
         p.dataUrl = canvas.toDataURL("image/jpeg", state.meta.jpegQuality);
         p.filter = "normal";
         lb.rotation = 0; lb.strokes = []; lb.drawEnabled = false;
-        await StorageEngine.putPhoto(p);
+        await Storage.putPhoto(p);
         showToast("Retouche enregistrée");
         syncLightbox();
       });
@@ -1683,7 +1677,7 @@
         p.status = document.getElementById("lb-status").value;
         p.tags = document.getElementById("lb-tags").value.split(",").map(s => s.trim()).filter(Boolean);
         p.notes = document.getElementById("lb-notes").value;
-        await StorageEngine.putPhoto(p);
+        await Storage.putPhoto(p);
         showToast("Métadonnées enregistrées");
       });
 
@@ -1699,21 +1693,34 @@
       canvas.addEventListener("pointermove", (e) => {
         if (!drawing || !lb.drawEnabled) return;
         const r = canvas.getBoundingClientRect();
-        const s = lb.strokes[lb.strokes.length - 1];
-        s.pts.push({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
+        lb.strokes[lb.strokes.length - 1].pts.push({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
         redrawStrokes();
       });
       canvas.addEventListener("pointerup", () => { drawing = false; });
 
       const stage = document.getElementById("lb-stage");
-      let swipeStartX = 0;
+      let swipeStartX = 0, pinchDist = 0;
       stage.addEventListener("wheel", (e) => {
         e.preventDefault();
         lb.scale = Math.max(1, Math.min(4, lb.scale + (e.deltaY < 0 ? 0.25 : -0.25)));
         syncLightbox();
       }, { passive: false });
-      stage.addEventListener("touchstart", (e) => { if (e.touches.length === 1) swipeStartX = e.touches[0].clientX; }, { passive: true });
+      stage.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1) swipeStartX = e.touches[0].clientX;
+        if (e.touches.length === 2) pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }, { passive: true });
+      stage.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 2 && !lb.drawEnabled) {
+          const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          if (pinchDist > 0) {
+            lb.scale = Math.max(1, Math.min(4, lb.scale * (d / pinchDist)));
+            syncLightbox();
+          }
+          pinchDist = d;
+        }
+      }, { passive: true });
       stage.addEventListener("touchend", (e) => {
+        pinchDist = 0;
         if (lb.drawEnabled || lb.scale > 1 || !e.changedTouches.length) return;
         const dx = e.changedTouches[0].clientX - swipeStartX;
         if (Math.abs(dx) > 65) {
@@ -1725,13 +1732,36 @@
     }
 
     // =========================================================================
-    // 9. INITIALISATION & ÉVÉNEMENTS GLOBAUX
+    // 9. ANTI-ZOOM GLOBAL SUR TÉLÉPHONE (IOS / ANDROID)
+    // =========================================================================
+    function preventPhonePageZoom() {
+      const blockIfOutsideInternalZoom = (e) => {
+        if (e.target.closest("#network-canvas, #lb-stage")) return;
+        e.preventDefault();
+      };
+      ["gesturestart", "gesturechange", "gestureend"].forEach(evt => {
+        document.addEventListener(evt, blockIfOutsideInternalZoom, { passive: false });
+      });
+
+      let lastTouchEnd = 0;
+      document.addEventListener("touchend", (e) => {
+        if (e.target.closest("#network-canvas, #lb-stage")) return;
+        const now = Date.now();
+        if (now - lastTouchEnd <= 300) {
+          e.preventDefault();
+        }
+        lastTouchEnd = now;
+      }, { passive: false });
+    }
+
+    // =========================================================================
+    // 10. INITIALISATION & ÉVÉNEMENTS GLOBAUX
     // =========================================================================
     function render() {
       updateHeader();
       renderFavorites();
       const main = document.getElementById("app-main");
-      if (state.nav === "graph") renderGraph(main);
+      if (state.nav === "network") renderNetwork(main);
       else if (state.nav === "stats") renderStats(main);
       else renderCourses(main);
     }
@@ -1743,12 +1773,6 @@
         if (state.courseLevel === "gallery") state.courseLevel = "subthemes";
         else if (state.courseLevel === "subthemes") state.courseLevel = "themes";
         render();
-      });
-
-      document.getElementById("btn-theme-mode").addEventListener("click", async () => {
-        state.meta.themeMode = state.meta.themeMode === "dark" ? "light" : "dark";
-        applyThemeMode();
-        await persistMeta();
       });
 
       const syncSearch = (val) => { state.search = val; render(); };
@@ -1771,8 +1795,7 @@
 
       document.getElementById("toast-undo").addEventListener("click", async () => {
         if (!state.undoAction) return;
-        const fn = state.undoAction;
-        state.undoAction = null;
+        const fn = state.undoAction; state.undoAction = null;
         document.getElementById("toast-bar").classList.add("hidden");
         await fn();
       });
@@ -1780,17 +1803,22 @@
       document.getElementById("file-input-gallery").addEventListener("change", (e) => { handleFilesUpload(e.target.files); e.target.value = ""; });
       document.getElementById("file-input-camera").addEventListener("change", (e) => { handleFilesUpload(e.target.files); e.target.value = ""; });
       document.getElementById("file-input-json").addEventListener("change", async (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
+        const file = e.target.files?.[0]; if (!file) return;
         try {
           const data = JSON.parse(await file.text());
           if (data.curriculum) { state.curriculum = data.curriculum; await saveCurriculum(); }
-          if (data.meta) { state.meta = { ...state.meta, ...data.meta }; await persistMeta(); }
+          if (data.meta) {
+            state.meta = {
+              favorites: data.meta.favorites || state.meta.favorites,
+              colors: data.meta.colors || state.meta.colors,
+              jpegQuality: typeof data.meta.jpegQuality === "number" ? data.meta.jpegQuality : state.meta.jpegQuality
+            };
+            await persistMeta();
+          }
           if (Array.isArray(data.photos)) {
             state.photos = data.photos;
-            await Promise.all(state.photos.map(StorageEngine.putPhoto));
+            await Promise.all(state.photos.map(Storage.putPhoto));
           }
-          applyThemeMode();
           showToast("Import JSON réussi");
           render();
         } catch (_) {
@@ -1799,7 +1827,6 @@
         e.target.value = "";
       });
 
-      // Drag & drop global
       const dropOverlay = document.getElementById("drop-overlay");
       window.addEventListener("dragover", (e) => { e.preventDefault(); dropOverlay.classList.add("active"); });
       window.addEventListener("dragleave", (e) => { if (e.target === dropOverlay) dropOverlay.classList.remove("active"); });
@@ -1813,41 +1840,38 @@
         }
       });
 
-      // Manifest PWA léger en data URI (sans requête externe)
       try {
-        const manifest = { name: "CoursSnap", short_name: "CoursSnap", display: "standalone", background_color: "#0b0f17", theme_color: "#4f46e5" };
+        const manifest = { name: "CoursSnap", short_name: "CoursSnap", display: "standalone", background_color: "#0b0f17", theme_color: "#0b0f17" };
         const link = document.createElement("link");
         link.rel = "manifest";
         link.href = `data:application/manifest+json,${encodeURIComponent(JSON.stringify(manifest))}`;
         document.head.appendChild(link);
       } catch (_) {}
 
+      preventPhonePageZoom();
       bindLightbox();
     }
 
     async function init() {
-      await StorageEngine.open();
-      const [curr, favs, colors, quality, mode, photos] = await Promise.all([
-        StorageEngine.getMeta("curriculum"),
-        StorageEngine.getMeta("favorites"),
-        StorageEngine.getMeta("colors"),
-        StorageEngine.getMeta("jpegQuality"),
-        StorageEngine.getMeta("themeMode"),
-        StorageEngine.getAllPhotos()
+      await Storage.open();
+      const [curr, favs, colors, quality, photos] = await Promise.all([
+        Storage.getMeta("curriculum"),
+        Storage.getMeta("favorites"),
+        Storage.getMeta("colors"),
+        Storage.getMeta("jpegQuality"),
+        Storage.getAllPhotos()
       ]);
 
       if (curr && typeof curr === "object") state.curriculum = curr;
       if (favs && typeof favs === "object") state.meta.favorites = { themes: favs.themes || [], subthemes: favs.subthemes || [] };
       if (colors && typeof colors === "object") state.meta.colors = colors;
       if (typeof quality === "number") state.meta.jpegQuality = quality;
-      if (mode === "light" || mode === "dark") state.meta.themeMode = mode;
 
       Object.keys(state.curriculum).forEach((t, i) => {
         if (!state.meta.colors[t]) state.meta.colors[t] = PALETTE[i % PALETTE.length];
       });
 
       state.photos = (photos || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      applyThemeMode();
       bindGlobalEvents();
       render();
     }
